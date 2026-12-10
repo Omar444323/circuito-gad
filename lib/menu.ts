@@ -40,6 +40,11 @@ export function menuEmpresa(empresa: number, n: { operaciones: number; presupues
   ];
 }
 
+// Pocas secciones: van sueltas, sin carpetas ni fijadas
+export function menuPersonal(profesora: boolean): Carpeta[] {
+  return [{ entradas: [["/personal", "Mi cuenta"], ["/personal/comprar", "Comprar"], ["/personal/facturas", "Mis facturas"], ...(profesora ? [] : [["/personal/prestamo", "Préstamo"] as Entrada]), ["/personal/clave", "Mi contraseña"]] }];
+}
+
 // La pestaña de la página en la que se está: la de ruta más larga que encaje. /operaciones/12 es de /operaciones
 export function pestanaDe(menu: Carpeta[], pagina: string): string | undefined {
   return menu.flatMap((c) => c.entradas.map(([r]) => r)).filter((r) => r === pagina || (r !== "/" && pagina.startsWith(r + "/"))).sort((a, b) => b.length - a.length)[0];

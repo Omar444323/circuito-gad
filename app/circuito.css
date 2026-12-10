@@ -91,12 +91,11 @@ textarea.in.correo-texto{font-family:var(--f-body);font-size:15px;min-height:170
 @media (max-width:900px){.tienda{grid-template-columns:minmax(0,1fr)}.cesta{position:static}}
 @media (max-width:480px){.escaparate{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media print{.simplificada{max-width:none}}
-:root{--mora:#6b3f8f;--mora-soft:#efe6f6}@media (prefers-color-scheme:dark){:root{--mora:#c3a1e0;--mora-soft:#2b1f38}}.chip.mora{background:var(--mora-soft);color:var(--mora)}
+.chip.mora{background:var(--mora-soft);color:var(--mora)}
 .pestanas{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
 .pestanas a{padding:8px 14px;color:var(--muted);font-weight:600;text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
 .pestanas a:hover{color:var(--ink)}
 .pestanas a[aria-current]{color:var(--ink);border-color:var(--marca)}
-.selector{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
 .selector a{padding:7px 13px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none}
 .selector a[aria-current]{background:var(--ink);color:var(--surface)}
 .exclama{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bad);color:var(--surface);font-family:var(--f-display);font-weight:800;font-size:15px;line-height:1}

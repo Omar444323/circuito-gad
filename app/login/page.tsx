@@ -1,7 +1,6 @@
-import Image from "next/image";
 import { Form } from "@/components/Form";
+import { PieSuelto } from "@/components/Pie";
 import { entrar } from "../acciones";
-import centro from "./centro.png";
 
 export default function Login() {
   return (
@@ -20,7 +19,7 @@ export default function Login() {
           </Form>
         </section>
       </div>
-      <footer className="firma" lang="en">Made by Omar Ennaji, a student at <Image src={centro} alt="PlanetaFP and UNIE Universidad" unoptimized /></footer>
+      <PieSuelto acceso />
     </div>
   );
 }

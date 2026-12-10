@@ -9,11 +9,12 @@ function recordar(abiertas: string[]) {
   document.cookie = `carpetas=${encodeURIComponent(JSON.stringify(abiertas))}; path=/; max-age=31536000; samesite=lax`;
 }
 
-// Las fijadas se guardan por persona en la base de datos. Las carpetas abiertas, en este navegador
-export function MenuLateral({ menu, fijadas: guardadas, abiertas: recordadas }: { menu: Carpeta[]; fijadas: string[]; abiertas: string[] }) {
+// Las fijadas se guardan por persona en la base de datos. Las carpetas abiertas, en este navegador.
+// Sin la lista de fijadas, el menú no deja fijar
+export function MenuLateral({ menu, fijadas: guardadas, abiertas: recordadas = [], children }: { menu: Carpeta[]; fijadas?: string[]; abiertas?: string[]; children?: React.ReactNode }) {
   const pagina = usePathname();
   const actual = pestanaDe(menu, pagina);
-  const [fijadas, setFijadas] = useState(guardadas);
+  const [fijadas, setFijadas] = useState(guardadas ?? []);
   const [abiertas, setAbiertas] = useState(recordadas);
   const [cerradaEn, setCerradaEn] = useState<string | null>(null);
   const [desplegado, setDesplegado] = useState(false);
@@ -47,7 +48,7 @@ export function MenuLateral({ menu, fijadas: guardadas, abiertas: recordadas }: 
     return (
       <li key={ruta}>
         <Link href={ruta} data-badge={n ? String(n) : undefined} aria-current={ruta === actual ? "page" : undefined} onClick={() => setDesplegado(false)}>{nombre}</Link>
-        <button type="button" className="fijar" aria-pressed={fija} aria-label={"Fijar " + nombre} title={fija ? "Quitar de fijadas" : "Fijar arriba"} onClick={() => fijar(ruta)}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></svg></button>
+        {guardadas && <button type="button" className="fijar" aria-pressed={fija} aria-label={"Fijar " + nombre} title={fija ? "Quitar de fijadas" : "Fijar arriba"} onClick={() => fijar(ruta)}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></svg></button>}
       </li>
     );
   };
@@ -68,6 +69,7 @@ export function MenuLateral({ menu, fijadas: guardadas, abiertas: recordadas }: 
             </section>
           );
         })}
+        {children}
       </div>
     </nav>
   );

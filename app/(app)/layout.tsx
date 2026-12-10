@@ -7,6 +7,7 @@ import { actorDe, turnoPresupuesto, type Pedido, type Presupuesto } from "@/lib/
 import { menuEmpresa, menuProfesora, type Carpeta } from "@/lib/menu";
 import { Avisos } from "@/components/Avisos";
 import { MenuLateral } from "@/components/MenuLateral";
+import { Pie, PieMenu } from "@/components/Pie";
 import { salir } from "../acciones";
 import "../circuito.css";
 
@@ -64,7 +65,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     });
   }
   return (
-    <>
+    <div className="pantalla">
       <header className="top">
         <div className="brand">Circuito <span>GAD</span></div>
         <div className="today">{fecha(hoy)}</div>
@@ -74,10 +75,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
         </div>
       </header>
       <div className="shell">
-        <MenuLateral key={yo.id} menu={menu} fijadas={fijas?.rutas ?? []} abiertas={carpetas(galletas.get("carpetas")?.value)} />
+        <MenuLateral key={yo.id} menu={menu} fijadas={fijas?.rutas ?? []} abiertas={carpetas(galletas.get("carpetas")?.value)}><PieMenu /></MenuLateral>
         <main>{children}</main>
       </div>
+      <Pie />
       <Avisos empresa={yo.empresa_id} hoy={hoy} inicial={inicial} />
-    </>
+    </div>
   );
 }

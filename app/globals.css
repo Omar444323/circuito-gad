@@ -1,5 +1,7 @@
-:root{--bg:#f5f4f3;--surface:#fff;--paper:#fcfbfb;--ink:#141313;--muted:#625e5c;--line:#dfdbd9;--marca:#ff4432;--accent:#c9301f;--accent-ink:#fff;--accent-soft:#fdebe8;--good:#1b6a55;--good-soft:#dfeee8;--warn:#9a5700;--warn-soft:#fbeed6;--bad:#9c0f3c;--bad-soft:#f8dfe7;--info:#2a5886;--info-soft:#e1ebf5;--f-display:"Archivo","Arial Narrow",Arial,sans-serif;--f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#121111;--surface:#1c1a1a;--paper:#211f1f;--ink:#f1eeec;--muted:#aaa4a1;--line:#383433;--marca:#ff5a47;--accent:#ff7c6b;--accent-ink:#1a0805;--accent-soft:#361f1b;--good:#4cb391;--good-soft:#163028;--warn:#e3a246;--warn-soft:#33260e;--bad:#f58cab;--bad-soft:#3d1523;--info:#8cb7e2;--info-soft:#172739;color-scheme:dark}}
+:root{--bg:#f5f4f3;--surface:#fff;--paper:#fcfbfb;--ink:#141313;--muted:#625e5c;--line:#dfdbd9;--marca:#ff4432;--accent:#c9301f;--accent-ink:#fff;--accent-soft:#fdebe8;--good:#1b6a55;--good-soft:#dfeee8;--warn:#9a5700;--warn-soft:#fbeed6;--bad:#9c0f3c;--bad-soft:#f8dfe7;--info:#2a5886;--info-soft:#e1ebf5;--mora:#6b3f8f;--mora-soft:#efe6f6;--fundir:multiply;--f-display:"Archivo","Arial Narrow",Arial,sans-serif;--f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+/* Oscuro por el dispositivo o porque se ha elegido. Las dos listas son iguales. Al imprimir, el elegido no cuenta */
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--bg:#121111;--surface:#1c1a1a;--paper:#211f1f;--ink:#f1eeec;--muted:#aaa4a1;--line:#383433;--marca:#ff5a47;--accent:#ff7c6b;--accent-ink:#1a0805;--accent-soft:#361f1b;--good:#4cb391;--good-soft:#163028;--warn:#e3a246;--warn-soft:#33260e;--bad:#f58cab;--bad-soft:#3d1523;--info:#8cb7e2;--info-soft:#172739;--mora:#c3a1e0;--mora-soft:#2b1f38;--fundir:normal;color-scheme:dark}}
+@media screen{:root[data-tema=oscuro]{--bg:#121111;--surface:#1c1a1a;--paper:#211f1f;--ink:#f1eeec;--muted:#aaa4a1;--line:#383433;--marca:#ff5a47;--accent:#ff7c6b;--accent-ink:#1a0805;--accent-soft:#361f1b;--good:#4cb391;--good-soft:#163028;--warn:#e3a246;--warn-soft:#33260e;--bad:#f58cab;--bad-soft:#3d1523;--info:#8cb7e2;--info-soft:#172739;--mora:#c3a1e0;--mora-soft:#2b1f38;--fundir:normal;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{background:var(--bg);margin:0}
 body{color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
@@ -57,8 +59,17 @@ textarea.in{font-family:var(--f-mono);font-size:13px;min-height:130px;resize:ver
 .empty{padding:20px;text-align:center;color:var(--muted);font-size:14px}
 .fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding-block:10px;border-bottom:1px solid var(--line)}
 .fila:last-child{border-bottom:0}
-/* Entrada: la firma queda abajo a la derecha. El logo trae fondo blanco: en claro se funde y en oscuro va sobre una placa */
-.pantalla{min-height:100dvh;display:flex;flex-direction:column}.pantalla>.login{flex:1;width:100%}
-.firma{align-self:flex-end;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;padding:0 20px 16px;font-size:11px;color:var(--muted)}
-.firma img{display:block;width:112px;height:auto;mix-blend-mode:multiply}
-@media (prefers-color-scheme:dark){.firma img{mix-blend-mode:normal;background:#fff;padding:4px 6px;border-radius:4px;width:124px}}
+/* Firma al pie, a la derecha. El logo trae fondo blanco: en claro se funde y en oscuro va sobre una placa.
+   En el móvil solo se ve al abrir el menú, y en el acceso, que no tiene menú */
+.pantalla{min-height:100dvh;display:flex;flex-direction:column}.pantalla>.login,.pantalla>.shell{flex:1;width:100%}.pantalla>.shell{align-content:start}
+.firma{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;font-size:11px;color:var(--muted)}
+.firma img{display:block;width:124px;height:auto;padding:4px 6px;border-radius:4px;background:#fff;mix-blend-mode:var(--fundir)}
+.pie{padding:0 20px 14px}.pie.suelto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.selector{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.tema button{border:0;background:none;padding:5px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tema button:hover{color:var(--ink)}.tema button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.tema button:focus-visible{outline-offset:-2px}
+.pie-menu{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:12px}
+@media (min-width:781px){.pie-menu .firma{display:none}}
+@media (max-width:780px){.pie:not(.suelto),.pie:not(.acceso) .firma{display:none}.pie-menu{border-top:1px solid var(--line);margin-top:4px}.pie-menu .firma{justify-content:flex-start}.pie-menu .firma img{margin-left:-6px}}
+@media print{.pie{display:none!important}.pantalla{display:block;min-height:0}}

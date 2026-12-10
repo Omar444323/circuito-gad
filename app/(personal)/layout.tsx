@@ -3,6 +3,9 @@ import { salir } from "../acciones";
 import { sesionPersonal } from "@/lib/sesion";
 import { sb } from "@/lib/supabase";
 import { fecha } from "@/lib/formato";
+import { menuPersonal } from "@/lib/menu";
+import { MenuLateral } from "@/components/MenuLateral";
+import { Pie, PieMenu } from "@/components/Pie";
 import "../circuito.css";
 
 // La parte de la persona: sin nada de la empresa
@@ -11,11 +14,8 @@ export default async function LayoutPersonal({ children }: { children: React.Rea
   const prof = yo.rol === "profesora";
   const s = await sb();
   const { data: hoy } = await s.rpc("hoy");
-  const nav: [string, string][] = [["/personal", "Mi cuenta"], ["/personal/comprar", "Comprar"], ["/personal/facturas", "Mis facturas"]];
-  if (!prof) nav.push(["/personal/prestamo", "Préstamo"]);
-  nav.push(["/personal/clave", "Mi contraseña"]);
   return (
-    <>
+    <div className="pantalla">
       <header className="top">
         <div className="brand">Circuito <span>GAD</span></div>
         <div className="today">{fecha(hoy as string)}</div>
@@ -26,9 +26,10 @@ export default async function LayoutPersonal({ children }: { children: React.Rea
         </div>
       </header>
       <div className="shell">
-        <nav className="side" aria-label="Secciones">{nav.map(([h, l]) => <Link key={h} href={h}>{l}</Link>)}</nav>
+        <MenuLateral menu={menuPersonal(prof)}><PieMenu /></MenuLateral>
         <main>{children}</main>
       </div>
-    </>
+      <Pie />
+    </div>
   );
 }

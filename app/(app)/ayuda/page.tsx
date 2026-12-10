@@ -10,7 +10,7 @@ export default async function Ayuda() {
   const prof = yo.rol === "profesora";
   return (
     <>
-      <div className="head"><h1>Ayuda</h1><p>La app guarda los documentos y mueve el dinero simulado. La contabilidad sigue siendo vuestra: el borrador a mano y el diario en el Excel común.</p></div>
+      <div className="head"><h1>Ayuda</h1><p>La app guarda los documentos y mueve el dinero simulado. La contabilidad sigue siendo vuestra: el borrador a mano y los asientos, que escribís en Contabilidad.</p></div>
       <section className="card"><h2>El circuito de una compra</h2>
         <ol className="steps">
           <li>Si hace falta, el comprador pide un <Link href="/presupuestos">presupuesto</Link> y negocian.</li>
@@ -19,7 +19,7 @@ export default async function Ayuda() {
           <li>El proveedor entrega y emite el albarán. El comprador lo confirma o lo rechaza.</li>
           <li>El proveedor emite la factura en 2 días lectivos.</li>
           <li>El comprador la revisa con la lista de comprobación y la acepta o la rechaza.</li>
-          <li>El comprador deja constancia de sus registros: el borrador manual y el diario de Excel.</li>
+          <li>El comprador deja constancia de sus registros: el borrador manual y el asiento en el diario.</li>
           <li>El comprador paga por banco o, si lo acuerdan, la deja a deber.</li>
         </ol>
         <p className="hint" style={{ marginTop: 8 }}>En <Link href="/operaciones">Operaciones</Link> ves lo que te toca. El número junto a cada sección del menú indica cuántas cosas tienes pendientes.</p>
@@ -34,6 +34,8 @@ export default async function Ayuda() {
           <Pregunta t="¿Para qué es la pantalla de firmar al entrar?"><p>En la empresa se entra con la cuenta del grupo, así que tienes que indicar quién eres. Cada documento guarda quién lo elaboró y quién lo revisó, y los roles tienen que rotar. Puedes verlo en <Link href="/rotacion">Rotación de roles</Link>.</p></Pregunta>
           <Pregunta t="¿Cómo cobro mi nómina y hago mis compras?"><p>Sal de la cuenta del grupo y entra con tu usuario personal. Ahí tienes tu saldo, que empieza en 1.500 €, las nóminas que te paga la empresa y la sección Comprar: eliges un negocio, llenas la cesta con su catálogo y recibes la factura simplificada. También pagas al G4 la vivienda y los suministros.</p></Pregunta>
           <Pregunta t="¿Dónde guardo y descargo los documentos?"><p>En <Link href="/archivo">Archivo</Link> está todo lo emitido y recibido. Puedes filtrarlo, descargarlo en Excel o CSV e imprimir cada documento o guardarlo como PDF.</p></Pregunta>
+          <Pregunta t="¿Cómo escribo un asiento?"><p>En <Link href="/contabilidad">Contabilidad</Link>, pulsa «Nuevo asiento» y elige primero el tipo. Escribe cada cuenta con su número y su importe en el debe o en el haber. Si no recuerdas el número, búscalo en la <Link href="/contabilidad/leyenda">leyenda</Link>.</p></Pregunta>
+          <Pregunta t="¿Qué significa la exclamación de un asiento?"><p>Que tiene un fallo: el debe y el haber no suman lo mismo, falta una cuenta, está en el lado contrario o no es propia de ese tipo. Debajo pone qué revisar. Lo que lleva un interrogante es solo una recomendación. Que no salga nada no garantiza que esté bien: la app no sabe si el importe es el de la factura.</p></Pregunta>
           <Pregunta t="¿Por qué hay secciones sin activar?"><p>IVA, nóminas, financiación y otras partes se activan cuando se explican en clase. En la página de inicio puedes ver cuáles están activas.</p></Pregunta>
         </div>
       </section>

@@ -31,15 +31,16 @@ export default async function Layout({ children }: { children: React.ReactNode }
       s.from("deudas").select("id", contar).not("impago_comunicado", "is", null).eq("impago_registrado", false).eq("estado", "vigente"),
     ]);
     const abiertos = ((data ?? []) as unknown as BloqueoAbierto[]).filter((b) => b.pedidos?.etapa === b.etapa && b.pedidos?.etapa_desde === b.etapa_desde).length;
-    nav = [["/", "Panel de control", abiertos], ["/operaciones", "Operaciones"], ["/presupuestos", "Presupuestos"], ["/deudas", "Deudas", impagos ?? 0], ["/seguimiento", "Seguimiento"], ["/archivo", "Archivo"], ["/importar", "Importar lo ya hecho"], ["/rotacion", "Rotación de roles"], ["/nominas", "Nóminas"], ["/iva", "Liquidación de IVA"], ["/fianzas", "Electricidad y agua"], ["/correo", "Todos los correos"], ["/circulares", "Circulares y entregas", entregas ?? 0], ["/autorizaciones", "Autorizaciones", (precios ?? 0) + (prestamos ?? 0) + (planes ?? 0)], ["/existencias", "Existencias"], ["/condiciones", "Condiciones del banco"], ["/equipos", "Equipos y usuarios"], ["/calendario", "Calendario lectivo"], ["/personal", "Mi cuenta personal"], ["/personal/comprar", "Comprar"], ["/ayuda", "Ayuda"]];
+    nav = [["/", "Panel de control", abiertos], ["/operaciones", "Operaciones"], ["/presupuestos", "Presupuestos"], ["/deudas", "Deudas", impagos ?? 0], ["/seguimiento", "Seguimiento"], ["/contabilidad", "Contabilidad"], ["/archivo", "Archivo"], ["/importar", "Importar lo ya hecho"], ["/rotacion", "Rotación de roles"], ["/nominas", "Nóminas"], ["/iva", "Liquidación de IVA"], ["/fianzas", "Electricidad y agua"], ["/correo", "Todos los correos"], ["/circulares", "Circulares y entregas", entregas ?? 0], ["/autorizaciones", "Autorizaciones", (precios ?? 0) + (prestamos ?? 0) + (planes ?? 0)], ["/existencias", "Existencias"], ["/condiciones", "Condiciones del banco"], ["/equipos", "Equipos y usuarios"], ["/calendario", "Calendario lectivo"], ["/personal", "Mi cuenta personal"], ["/personal/comprar", "Comprar"], ["/ayuda", "Ayuda"]];
   } else {
-    const [{ data }, { data: pres }, { count: sinLeer }, { count: circulares }, { count: leidas }, { data: deu }] = await Promise.all([
+    const [{ data }, { data: pres }, { count: sinLeer }, { count: circulares }, { count: leidas }, { data: deu }, { count: asientosMal }] = await Promise.all([
       s.from("pedidos").select("*, plazo_limite"),
       s.from("presupuestos").select("estado, comprador_id, vendedor_id"),
       s.from("correos").select("id", contar).eq("destinatario_id", yo.empresa_id!).is("leido_en", null),
       s.from("circulares").select("id", contar),
       s.from("circular_lecturas").select("circular_id", contar).eq("empresa_id", yo.empresa_id!),
       s.from("deudas").select("estado, propuso_empresa, deudor_id, vencimiento").in("estado", ["propuesta", "vigente"]),
+      s.from("asientos").select("id", contar).eq("empresa_id", yo.empresa_id!).eq("con_error", true).is("anulado_en", null),
     ]);
     // Propuestas por responder y lo que debo y ya ha vencido
     const deudasNav: Entrada = ["/deudas", "Deudas y rappel", (deu ?? []).filter((d) => (d.estado === "propuesta" && d.propuso_empresa !== yo.empresa_id) || (d.estado === "vigente" && d.deudor_id === yo.empresa_id && !!d.vencimiento && hoy > d.vencimiento)).length];
@@ -49,7 +50,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     const presupuestos: Entrada = ["/presupuestos", "Presupuestos", ((pres ?? []) as unknown as Presupuesto[]).filter((p) => turnoPresupuesto(p) === yo.empresa_id).length];
     const correo: Entrada = ["/correo", "Correo", sinLeer ?? 0];
     const avisos: Entrada = ["/circulares", "Circulares y entregas", Math.max((circulares ?? 0) - (leidas ?? 0), 0)];
-    const obligaciones: Entrada[] = [["/archivo", "Archivo"], ["/nominas", "Nóminas"], ["/iva", "IVA"], ["/fianzas", "Electricidad y agua"], ["/rotacion", "Rotación de roles"]];
+    const obligaciones: Entrada[] = [["/contabilidad", "Contabilidad", asientosMal ?? 0], ["/archivo", "Archivo"], ["/nominas", "Nóminas"], ["/iva", "IVA"], ["/fianzas", "Electricidad y agua"], ["/rotacion", "Rotación de roles"]];
     if (yo.empresa_id === 5) {
       const [{ count: sinRevisar }, { count: solicitudes }] = await Promise.all([
         s.from("ordenes_pago").select("id", contar).eq("estado", "ejecutada").is("revisado_en", null),

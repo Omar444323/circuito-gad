@@ -61,3 +61,24 @@ export function estadosFinancieros(saldos: SaldoCuenta[]): Estados {
     activo, patrimonioPasivo, totalActivo: r2(activo.reduce((a, m) => a + m.total, 0)), totalPatrimonioPasivo: r2(patrimonioPasivo.reduce((a, m) => a + m.total, 0)),
   };
 }
+
+// Puntos 10 y 11 de las normas: cada mayor empieza con una línea del 01/11/2026, «Saldo inicial facilitado», que no es un asiento
+export const SALDO_INICIAL = "Saldo inicial facilitado";
+type Mov = { asiento: number; num: number; fecha: string; concepto: string; lado: "debe" | "haber"; importe: number; saldo: number; con_error: boolean };
+type ConMovs = { cuenta: string; nombre: string; debe: number | string; haber: number | string; movimientos: Mov[] | null };
+export function mayorConSaldosIniciales<T extends ConMovs>(cuentas: T[], inicial: Balance, fechaInicial: string): T[] {
+  const m = new Map(cuentas.map((c) => [c.cuenta, c]));
+  const lineas = [...inicial.deudor.map((l) => ({ ...l, lado: "debe" as const })), ...inicial.acreedor.map((l) => ({ ...l, lado: "haber" as const }))];
+  for (const l of lineas) {
+    const c = m.get(l.cuenta) ?? ({ cuenta: l.cuenta, nombre: l.nombre, debe: 0, haber: 0, movimientos: [] } as unknown as T);
+    const signo = l.lado === "debe" ? 1 : -1;
+    const movs = (c.movimientos ?? []).map((x) => ({ ...x, saldo: r2(Number(x.saldo) + signo * l.importe) }));
+    m.set(l.cuenta, {
+      ...c,
+      debe: r2(Number(c.debe) + (l.lado === "debe" ? l.importe : 0)),
+      haber: r2(Number(c.haber) + (l.lado === "haber" ? l.importe : 0)),
+      movimientos: [{ asiento: 0, num: 0, fecha: fechaInicial, concepto: SALDO_INICIAL, lado: l.lado, importe: l.importe, saldo: r2(signo * l.importe), con_error: false }, ...movs],
+    });
+  }
+  return [...m.values()].sort((a, b) => a.cuenta.localeCompare(b.cuenta));
+}

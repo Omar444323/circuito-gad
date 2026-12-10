@@ -1,7 +1,7 @@
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { CabeceraContabilidad } from "@/components/Contabilidad";
 import { BALANCE_INICIAL, FECHA_BALANCE } from "@/lib/balance";
-import { contabilidadDe, descuadrados, type CuentaMayor } from "@/lib/contabilidad";
+import { contabilidadDe, descuadrados, tieneApertura, type CuentaMayor } from "@/lib/contabilidad";
 import { conBalanceInicial, estadosFinancieros, type Masa, type Partida } from "@/lib/estados";
 import { fecha, fmt } from "@/lib/formato";
 
@@ -14,12 +14,17 @@ export default async function EstadosFinancieros({ searchParams }: { searchParam
   const q = await searchParams;
   const hasta = dia(q.hasta);
   const { s, prof, grupos, empresa } = await contabilidadDe(q.empresa);
-  let apertura = s.from("asientos").select("id", { count: "exact", head: true }).eq("empresa_id", empresa).eq("tipo", "apertura").is("anulado_en", null);
-  if (hasta) apertura = apertura.lte("fecha", hasta);
-  const [{ data, error }, malos, { count }] = await Promise.all([s.rpc("libro_mayor", { p_empresa: empresa, p_hasta: hasta || null, p_detalle: false }), descuadrados(empresa), apertura]);
+  const [{ data, error }, malos, apertura, { data: mod }] = await Promise.all([s.rpc("libro_mayor", { p_empresa: empresa, p_hasta: hasta || null, p_detalle: false }), descuadrados(empresa), tieneApertura(empresa, hasta || undefined), s.from("modulos").select("activo").eq("clave", "cierre").maybeSingle()]);
+  // Regla principal de las normas: no se usa lo que no se ha explicado. Se abre con el bloque de fin de ejercicio
+  if (!prof && !mod?.activo) return (
+    <>
+      <CabeceraContabilidad actual="/estados" prof={prof} grupos={grupos} empresa={empresa} texto="Cuenta de pérdidas y ganancias y balance de situación." />
+      <div className="note info">Esta parte se abre cuando la profesora active el bloque de fin de ejercicio.</div>
+    </>
+  );
   const saldos = ((data ?? []) as CuentaMayor[]).map((c) => ({ cuenta: c.cuenta, nombre: c.nombre, debe: Number(c.debe), haber: Number(c.haber) }));
   // Sin asiento de apertura se parte del balance del punto 10, que no está en el diario (decisión 59)
-  const inicial = !count && BALANCE_INICIAL[empresa];
+  const inicial = !apertura && BALANCE_INICIAL[empresa];
   const e = estadosFinancieros(inicial ? conBalanceInicial(saldos, inicial) : saldos);
   const cuadra = e.totalActivo.toFixed(2) === e.totalPatrimonioPasivo.toFixed(2);
   return (
@@ -30,6 +35,7 @@ export default async function EstadosFinancieros({ searchParams }: { searchParam
         <label>A fecha de<input className="in" type="date" name="hasta" defaultValue={hasta} /></label><button className="btn ghost">Ver</button>
       </form>
       {error ? <div className="note bad">{error.message}</div> : <>
+        {prof && !mod?.activo && <div className="note warn">Los grupos todavía no ven esta pestaña: se abre al activar el bloque de fin de ejercicio.</div>}
         <div className="note info">{inicial
           ? <>No hay asiento de apertura, así que se parte del balance inicial del {fecha(FECHA_BALANCE)} que facilita la profesora, y se le suman los asientos.</>
           : <>Se parte de vuestro asiento de apertura. El balance inicial de la profesora no se suma para no contarlo dos veces.</>}

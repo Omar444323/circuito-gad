@@ -40,3 +40,12 @@ export async function descuadrados(empresa: number) {
   const { data } = await s.from("asientos").select("id, num").eq("empresa_id", empresa).is("anulado_en", null).neq("descuadre", 0).order("num");
   return (data ?? []) as { id: number; num: number }[];
 }
+
+// Si la empresa ya tiene un asiento de apertura vigente, el balance inicial del punto 10 está en su diario y no se suma aparte
+export async function tieneApertura(empresa: number, hasta?: string) {
+  const s = await sb();
+  let q = s.from("asientos").select("id", { count: "exact", head: true }).eq("empresa_id", empresa).eq("tipo", "apertura").is("anulado_en", null);
+  if (hasta) q = q.lte("fecha", hasta);
+  const { count } = await q;
+  return !!count;
+}

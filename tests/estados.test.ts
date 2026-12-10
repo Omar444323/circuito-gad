@@ -32,3 +32,16 @@ describe("estados financieros", () => {
     }
   });
 });
+
+describe("saldo inicial facilitado en el mayor", () => {
+  it("abre cada cuenta del punto 10 con su línea y desplaza los saldos", async () => {
+    const { mayorConSaldosIniciales, SALDO_INICIAL } = await import("../lib/estados");
+    const mayor = [{ cuenta: "572", nombre: "Bancos", debe: 0, haber: 121, movimientos: [{ asiento: 9, num: 1, fecha: "2026-11-05", concepto: "Pago", lado: "haber" as const, importe: 121, saldo: -121, con_error: false }] }];
+    const r = mayorConSaldosIniciales(mayor, BALANCE_INICIAL[1], "2026-11-01");
+    const bancos = r.find((c) => c.cuenta === "572")!;
+    expect([bancos.debe, bancos.haber]).toEqual([26000, 121]);
+    expect(bancos.movimientos!.map((m) => [m.concepto, m.saldo])).toEqual([[SALDO_INICIAL, 26000], ["Pago", 25879]]);
+    expect(r.find((c) => c.cuenta === "100")!.haber).toBe(65000);
+    expect(r.map((c) => c.cuenta)).toEqual([...r.map((c) => c.cuenta)].sort());
+  });
+});

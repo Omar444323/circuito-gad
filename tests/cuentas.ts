@@ -23,4 +23,5 @@ export const MARCAR_DIARIO = `select public.marcar_registro($1, 'diario', public
   case when (select comprador_id from public.pedidos where id = $1) = public.mi_empresa() then 'compra' else 'venta' end, public.hoy(), 'Asiento de la operación',
   case when (select comprador_id from public.pedidos where id = $1) = public.mi_empresa()
     then '[{"cuenta":"600","lado":"debe","importe":100},{"cuenta":"472","lado":"debe","importe":21},{"cuenta":"400","lado":"haber","importe":121}]'::jsonb
-    else '[{"cuenta":"430","lado":"debe","importe":121},{"cuenta":"700","lado":"haber","importe":100},{"cuenta":"477","lado":"haber","importe":21}]'::jsonb end))`;
+    else '[{"cuenta":"430","lado":"debe","importe":121},{"cuenta":"700","lado":"haber","importe":100},{"cuenta":"477","lado":"haber","importe":21}]'::jsonb end,
+  (select num from public.facturas where pedido_id = $1 and estado = 'aceptada' order by version desc limit 1)))`;

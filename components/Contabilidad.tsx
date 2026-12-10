@@ -61,12 +61,12 @@ export function TarjetaAsiento({ a, tipo, vista, children }: { a: Asiento; tipo?
   return (
     <article id={"a" + a.id} className={"asiento " + (tipo?.color ?? "off") + (mal ? " mal" : "") + (a.anulado_en ? " anulado" : "")}>
       <header>
-        <div><span className="lbl">Asiento {a.num} · {fecha(a.fecha)}</span><h3>{a.concepto}</h3></div>
+        <div><span className="lbl">Asiento {a.num} · {fecha(a.fecha)}{a.documento && <> · Doc. {a.documento}</>}</span><h3>{a.concepto}</h3></div>
         <span className="btns"><span className={"chip " + (tipo?.color ?? "off")}>{tipo?.nombre ?? a.tipo}</span>{a.anulado_en && <span className="chip off">Anulado</span>}{mal && <span className="exclama" role="img" aria-label="Asiento con errores" title="Asiento con errores">!</span>}</span>
       </header>
       {vista === "tabla" ? <Tabla a={ordenado} /> : <Clasica a={ordenado} />}
       {!a.anulado_en && <Revisiones avisos={a.avisos} />}
-      <footer><span>Elaboró {a.elaboro_nombre}{a.cambio_nombre && ` · corrigió ${a.cambio_nombre}`}{a.anulado_nombre && ` · anuló ${a.anulado_nombre}`}</span>{children}</footer>
+      <footer><span>Elaboró {a.elaboro_nombre}{a.cambio_nombre && ` · corrigió ${a.cambio_nombre}`} · {a.revisado_nombre ? `revisó ${a.revisado_nombre}` : "sin revisar"}{a.anulado_nombre && ` · anuló ${a.anulado_nombre}`}</span>{children}</footer>
     </article>
   );
 }

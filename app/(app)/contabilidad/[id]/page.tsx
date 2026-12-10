@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AsientoEditor } from "@/components/AsientoEditor";
 import { Revisiones } from "@/components/Contabilidad";
-import { contabilidadDe, planCuentas, tiposAsiento, type Asiento } from "@/lib/contabilidad";
+import { contabilidadDe, planCuentas, tiposAsiento, type Asiento, documentosParaAsiento } from "@/lib/contabilidad";
 
 export default async function EditarAsiento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ vista?: string }> }) {
   const { id } = await params;
@@ -20,7 +20,7 @@ export default async function EditarAsiento({ params, searchParams }: { params: 
     <>
       <div className="head"><Link href={"/contabilidad?vista=" + (vista === "tabla" ? "tabla" : "clasica")}>← Libro diario</Link><h1>Asiento {a.num}</h1></div>
       {a.avisos.length > 0 && <section className="card stack"><h2>Cómo quedó guardado</h2><Revisiones avisos={a.avisos} /></section>}
-      <AsientoEditor tipos={tipos} cuentas={cuentas} hoy={hoy as string} vista={vista ?? ""} asiento={a} />
+      <AsientoEditor documentos={await documentosParaAsiento()} tipos={tipos} cuentas={cuentas} hoy={hoy as string} vista={vista ?? ""} asiento={a} />
     </>
   );
 }

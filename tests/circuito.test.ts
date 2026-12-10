@@ -154,7 +154,8 @@ describe("recorrido completo: G2 compra al G1 y paga por el banco", () => {
     await expect(acto(U.g2, "select public.ordenar_pago($1)", [p])).rejects.toThrow(/borrador manual/);
     await acto(U.g2, "select public.marcar_registro($1, 'borrador')", [p]);
     // El diario pide un asiento propio, vigente, sin errores, del tipo del lado y sin usar
-    const asiento = async (u: string, tipo: string, lineas: string) => Number((await acto(u, "select public.guardar_asiento(null, $1, public.hoy(), 'Prueba', $2::jsonb) id", [tipo, lineas]))[0].id);
+    const [{ num: fra }] = await acto(U.g2, "select num from public.facturas where pedido_id = $1 and estado = 'aceptada'", [p]);
+    const asiento = async (u: string, tipo: string, lineas: string) => Number((await acto(u, "select public.guardar_asiento(null, $1, public.hoy(), 'Prueba', $2::jsonb, $3) id", [tipo, lineas, u === U.g3 ? null : fra]))[0].id);
     const COMPRA = '[{"cuenta":"600","lado":"debe","importe":50},{"cuenta":"400","lado":"haber","importe":50}]';
     const mal = await asiento(U.g2, "compra", '[{"cuenta":"600","lado":"debe","importe":50},{"cuenta":"400","lado":"haber","importe":40}]');
     const venta = await asiento(U.g2, "venta", '[{"cuenta":"430","lado":"debe","importe":50},{"cuenta":"700","lado":"haber","importe":50}]');
@@ -183,7 +184,7 @@ describe("recorrido completo: G2 compra al G1 y paga por el banco", () => {
     expect(await cmp(U.prof, "vendedor")).toHaveLength(Number(f.base) === 100 && Number(f.cuota) === 21 ? 0 : 2);
     // Corregido con las cifras de la factura, deja de avisar
     const lineas = JSON.stringify([{ cuenta: "600", lado: "debe", importe: Number(f.base) }, { cuenta: "472", lado: "debe", importe: Number(f.cuota) }, { cuenta: "400", lado: "haber", importe: Number(f.base) + Number(f.cuota) }]);
-    await acto(U.g2, "select public.guardar_asiento($1, 'compra', public.hoy(), 'Compra al G1', $2::jsonb)", [bueno, lineas]);
+    await acto(U.g2, "select public.guardar_asiento($1, 'compra', public.hoy(), 'Compra al G1', $2::jsonb, $3)", [bueno, lineas, fra]);
     expect(await cmp(U.g2, "comprador")).toEqual([]);
   });
   it("al ordenar el pago el dinero se mueve solo: cargo, abono, comisión y un mismo justificante", async () => {

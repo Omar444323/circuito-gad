@@ -9,7 +9,7 @@ create or replace function public._tipos_diario(p_lado text) returns text[] lang
 $$;
 
 drop function if exists public.marcar_registro(bigint, text);
-create function public.marcar_registro(p_id bigint, p_paso text, p_asiento bigint default null) returns void language plpgsql security definer set search_path = '' as $$
+create or replace function public.marcar_registro(p_id bigint, p_paso text, p_asiento bigint default null) returns void language plpgsql security definer set search_path = '' as $$
 declare yo public.perfiles := public._actor(); p public.pedidos := public._pedido(p_id); v_lado text; a public.asientos;
 begin
   if yo.empresa_id = p.comprador_id then v_lado := 'comprador'; elsif yo.empresa_id = p.vendedor_id then v_lado := 'vendedor'; else raise exception 'Este pedido no es de tu empresa' using errcode = '42501'; end if;

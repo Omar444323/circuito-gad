@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
 import { aCsv, aXlsx, leerCsv, nombreHoja, type Hoja } from "../lib/exportar";
 
 const U = {
@@ -14,7 +15,7 @@ let db: PGlite;
 async function acto<T = Record<string, unknown>>(id: string, sql: string, params: unknown[] = []): Promise<T[]> {
   await db.exec("begin");
   try {
-    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [id]);
+    await entrarEnEmpresa(db, id);
     await db.exec("set local role authenticated");
     const r = (await db.query(sql, params)).rows as T[];
     await db.exec("commit");
@@ -39,6 +40,7 @@ beforeAll(async () => {
     await db.query("insert into auth.users values ($1)", [id]);
     await db.query("insert into public.perfiles (id, usuario, nombre, rol, empresa_id) values ($1,$2,$3,$4,$5)", [id, k, "Persona " + k, k === "prof" ? "profesora" : "alumno", k === "prof" ? null : Number(k[1])]);
   }
+  await crearCuentasDeGrupo(db);
   await db.query("update public.ajustes_demo set permitido = true, fecha_simulada = '2026-11-20'");
 }, 60000);
 

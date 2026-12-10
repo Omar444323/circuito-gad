@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { crearCuentasDeGrupo, entrar, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -14,10 +15,10 @@ const U = {
 };
 let db: PGlite;
 
-async function acto<T = Record<string, unknown>>(id: string, sql: string, params: unknown[] = []): Promise<T[]> {
+async function acto<T = Record<string, unknown>>(id: string, sql: string, params: unknown[] = [], acceso = entrarEnEmpresa): Promise<T[]> {
   await db.exec("begin");
   try {
-    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [id]);
+    await acceso(db, id);
     await db.exec("set local role authenticated");
     const r = (await db.query(sql, params)).rows as T[];
     await db.exec("commit");
@@ -27,6 +28,8 @@ async function acto<T = Record<string, unknown>>(id: string, sql: string, params
     throw e;
   }
 }
+// Con su usuario: solo su cuenta personal
+const persona = <T = Record<string, unknown>>(id: string, sql: string, params: unknown[] = []) => acto<T>(id, sql, params, entrar);
 const uno = async <T = string>(sql: string, params: unknown[] = []) => Object.values((await db.query<Record<string, T>>(sql, params)).rows[0])[0];
 const dia = (f: string) => db.query("update public.ajustes_demo set permitido = true, fecha_simulada = $1", [f]);
 const saldo = async (g: number) => Number((await db.query<{ s: string }>("select saldo s from public.movimientos_banco where empresa_id = $1 order by id desc limit 1", [g])).rows[0]?.s ?? 0);
@@ -51,6 +54,7 @@ beforeAll(async () => {
     const g = k === "prof" ? null : Number(k[1]);
     await db.query("insert into public.perfiles (id, usuario, nombre, rol, empresa_id) values ($1,$2,$3,$4,$5)", [id, k, "Persona " + k, k === "prof" ? "profesora" : "alumno", g]);
   }
+  await crearCuentasDeGrupo(db);
   await dia("2026-11-09");
 }, 60000);
 
@@ -164,40 +168,42 @@ describe("nóminas y cuentas personales", () => {
     await acto(U.prof, "select public.fijar_reglas_nomina(6, 30, 12)");
     const [g2, ss, ha] = [await saldo(2), await saldo(9), await saldo(8)];
     await acto(U.g2, "select public.emitir_nomina($1, '2026-11-15', 2000)", [U.g2b]);
-    expect(await personal(U.g2b)).toBe(1640);
+    expect(await personal(U.g2b)).toBe(1500 + 1640);
     expect(await saldo(2)).toBeCloseTo(g2 - 1640 - 720 - 240, 2);
     expect(await saldo(9)).toBeCloseTo(ss + 720, 2);
     expect(await saldo(8)).toBeCloseTo(ha + 240, 2);
     await expect(acto(U.g2, "select public.emitir_nomina($1, '2026-11-20', 2000)", [U.g2b])).rejects.toThrow(/ya tiene/);
   });
   it("la cuenta personal solo la ve su titular y la profesora", async () => {
-    expect(await acto(U.g2, "select id from public.movimientos_personales where perfil_id = $1", [U.g2b])).toHaveLength(0);
-    expect(await acto(U.g2b, "select id from public.movimientos_personales")).toHaveLength(1);
-    expect(await acto(U.prof, "select id from public.movimientos_personales where perfil_id = $1", [U.g2b])).toHaveLength(1);
+    expect(await persona(U.g2, "select id from public.movimientos_personales where perfil_id = $1", [U.g2b])).toHaveLength(0);
+    expect(await persona(U.g2b, "select id from public.movimientos_personales")).toHaveLength(2);
+    expect(await acto(U.prof, "select id from public.movimientos_personales where perfil_id = $1", [U.g2b])).toHaveLength(2);
+    expect(await acto(U.g2b, "select id from public.movimientos_personales")).toHaveLength(0);
   });
   it("compra en la tienda del G6, con su salida de almacén", async () => {
     const f = (await db.query<{ cat: string; art: string; uds: string; precio: string }>("select c.id cat, a.id art, a.unidades uds, c.precio from public.articulos a join public.catalogo c on c.id = a.catalogo_id where a.empresa_id = 6 and c.activo and c.precio < 500 and a.unidades > 2 limit 1")).rows[0];
-    await expect(acto(U.g2b, "select public.comprar_en_tienda($1, 1)", [f.cat])).rejects.toThrow(/activado/);
+    const cesta = JSON.stringify([{ catalogo_id: f.cat, unidades: 1 }]);
+    await expect(persona(U.g2b, "select public.comprar_personal(6::smallint, $1::jsonb)", [cesta])).rejects.toThrow(/activado/);
     await modulo("consumidores", true);
     const g6 = await saldo(6);
     const total = Math.round(Number(f.precio) * 121) / 100;
-    await acto(U.g2b, "select public.comprar_en_tienda($1, 1)", [f.cat]);
-    expect(await personal(U.g2b)).toBeCloseTo(1640 - total, 2);
+    await persona(U.g2b, "select public.comprar_personal(6::smallint, $1::jsonb)", [cesta]);
+    expect(await personal(U.g2b)).toBeCloseTo(1500 + 1640 - total, 2);
     expect(await saldo(6)).toBeCloseTo(g6 + total, 2);
     expect(Number(await uno("select unidades from public.articulos where id = $1", [f.art]))).toBe(Number(f.uds) - 1);
   });
   it("gastos de vivienda y suministros en el G4, sin quedar en negativo", async () => {
     const g4 = await saldo(4);
-    await acto(U.g2b, "select public.pagar_gasto_personal('suministros', 121, 'Luz de noviembre')");
-    await acto(U.g2b, "select public.pagar_gasto_personal('vivienda', 100, 'Alquiler')");
+    await persona(U.g2b, "select public.pagar_gasto_personal('suministros', 121, 'Luz de noviembre')");
+    await persona(U.g2b, "select public.pagar_gasto_personal('vivienda', 100, 'Alquiler')");
     expect(await saldo(4)).toBeCloseTo(g4 + 221, 2);
     expect(Number(await uno("select cuota from public.gastos_personales where tipo = 'suministros'"))).toBe(21);
     expect(Number(await uno("select cuota from public.gastos_personales where tipo = 'vivienda'"))).toBe(0);
-    await expect(acto(U.g2b, "select public.pagar_gasto_personal('vivienda', 99999, 'Casa')")).rejects.toThrow(/saldo suficiente/);
+    await expect(persona(U.g2b, "select public.pagar_gasto_personal('vivienda', 99999, 'Casa')")).rejects.toThrow(/saldo suficiente/);
   });
   it("el préstamo personal no pasa de cuatro años y se abona en la cuenta personal", async () => {
-    await expect(acto(U.g2b, "select public.solicitar_prestamo_personal(1000, 49, 'Coche')")).rejects.toThrow(/cuatro años/);
-    const [r] = await acto<{ id: string }>(U.g2b, "select public.solicitar_prestamo_personal(480, 48, 'Coche') id");
+    await expect(persona(U.g2b, "select public.solicitar_prestamo_personal(1000, 49, 'Coche')")).rejects.toThrow(/cuatro años/);
+    const [r] = await persona<{ id: string }>(U.g2b, "select public.solicitar_prestamo_personal(480, 48, 'Coche') id");
     const s = Number(r.id);
     expect(await acto(U.g2, "select id from public.solicitudes_financiacion where id = $1", [s])).toHaveLength(0);
     const antes = await personal(U.g2b);
@@ -206,7 +212,8 @@ describe("nóminas y cuentas personales", () => {
     expect(await personal(U.g2b)).toBeCloseTo(antes + 480, 2);
     expect(await uno("select count(*)::int from public.cuotas_prestamo where solicitud_id = $1", [s])).toBe(48);
     const c = await uno("select id from public.cuotas_prestamo where solicitud_id = $1 and n = 1", [s]);
-    await acto(U.g2b, "select public.pagar_cuota($1)", [c]);
+    await expect(acto(U.g2b, "select public.pagar_cuota($1)", [c])).rejects.toThrow(/cuenta del grupo/);
+    await persona(U.g2b, "select public.pagar_cuota($1)", [c]);
     expect(await personal(U.g2b)).toBeLessThan(antes + 480);
   });
 });

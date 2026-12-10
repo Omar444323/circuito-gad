@@ -2,6 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { crearCuentasDeGrupo, cuentaDe, entrar, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -13,7 +14,7 @@ const U = {
   g5: "00000000-0000-0000-0000-000000000051",
   g6: "00000000-0000-0000-0000-000000000061",
 };
-const COMPARTIDA = "00000000-0000-0000-0000-000000000090";
+const COMPARTIDA = cuentaDe(2);
 const LISTA = ["numeracion", "partes", "descripcion", "unidades", "descuentos", "base", "iva", "total", "pago"];
 const PLANCHAS = "Planchas de acero 1 mm";
 const ESTANTERIA = "Estantería metálica 5 baldas";
@@ -24,8 +25,7 @@ let db: PGlite;
 async function acto(id: string, sql: string, params: unknown[] = [], cabeceras?: Record<string, string>): Promise<Record<string, any>[]> {
   await db.exec("begin");
   try {
-    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [id]);
-    await db.query("select set_config('request.headers', $1, true)", [JSON.stringify(cabeceras ?? {})]);
+    await (cabeceras ? entrar(db, id, cabeceras) : entrarEnEmpresa(db, id));
     await db.exec("set local role authenticated");
     const r = (await db.query(sql, params)).rows as Record<string, any>[];
     await db.exec("commit");
@@ -63,14 +63,13 @@ beforeAll(async () => {
     await db.query("insert into auth.users values ($1)", [id]);
     await db.query(alta, [id, k, "Alumno " + k, k === "prof" ? "profesora" : "alumno", k === "prof" ? null : Number(k[1])]);
   }
-  await db.query("insert into auth.users values ($1)", [COMPARTIDA]);
-  await db.query("insert into public.perfiles (id, usuario, nombre, rol, empresa_id, cuenta_grupo) values ($1,'grupo2','Cuenta inicial grupo 2','alumno',2,true)", [COMPARTIDA]);
+  await crearCuentasDeGrupo(db);
   await dia("2026-11-09");
 }, 60000);
 
 describe("quién firma con la cuenta del grupo", () => {
   it("sin elegir a nadie no se puede firmar", async () => {
-    await expect(acto(COMPARTIDA, "select public.enviar_correo(1::smallint, 'Hola', 'Mensaje')")).rejects.toThrow(/Selecciona quién eres/);
+    await expect(acto(COMPARTIDA, "select public.enviar_correo(1::smallint, 'Hola', 'Mensaje')", [], {})).rejects.toThrow(/Selecciona quién eres/);
   });
   it("no se puede firmar como alguien de otro grupo ni como la propia cuenta", async () => {
     await expect(acto(COMPARTIDA, "select public.enviar_correo(1::smallint, 'Hola', 'Mensaje')", [], { "x-firmante": U.g3 })).rejects.toThrow(/Selecciona quién eres/);
@@ -83,10 +82,9 @@ describe("quién firma con la cuenta del grupo", () => {
     expect(c.autor_nombre).toBe("Alumno g2b");
     expect(c.remitente_id).toBe(2);
   });
-  it("una cuenta individual firma por sí misma e ignora la cabecera", async () => {
-    const [r] = await acto(U.g2, "select public.enviar_correo(1::smallint, 'Otro', 'Mensaje') id", [], { "x-firmante": U.g2b });
-    const [c] = await acto(U.g1, "select autor_nombre from public.correos where id = $1", [r.id]);
-    expect(c.autor_nombre).toBe("Alumno g2");
+  it("una cuenta personal no actúa por la empresa, tampoco con la cabecera", async () => {
+    for (const h of [{}, { "x-firmante": U.g2 }, { "x-firmante": U.g2b }] as Record<string, string>[])
+      await expect(acto(U.g2, "select public.enviar_correo(1::smallint, 'Otro', 'Mensaje')", [], h)).rejects.toThrow(/cuenta personal/);
   });
   it("la cuenta del grupo no se da de baja ni se mueve", async () => {
     await expect(acto(U.g2, "select public.dar_baja_integrante($1)", [COMPARTIDA])).rejects.toThrow(/cuenta del grupo/);

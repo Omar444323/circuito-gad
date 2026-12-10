@@ -8,6 +8,7 @@ export default function Login() {
         <span className="lbl">Proyecto anual de simulación administrativa 2026-2027</span>
         <h1>Circuito GAD</h1>
         <p>Pedidos, albaranes, facturas y pagos entre las seis empresas de clase, con el banco simulado conectado. Cada cuenta solo ve sus propias operaciones.</p>
+        <p>Con la <strong>cuenta del grupo</strong> entras en la empresa. Con tu <strong>usuario personal</strong> entras en tu parte: tu dinero, tus nóminas y tus compras.</p>
       </div>
       <section className="card" style={{ maxWidth: 400 }}>
         <Form action={entrar} boton="Entrar">

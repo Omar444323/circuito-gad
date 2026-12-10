@@ -78,14 +78,22 @@ export async function pagarCuota(_: Res, f: FormData) {
 export async function solicitarPrestamoPersonal(_: Res, f: FormData) {
   return rpc("solicitar_prestamo_personal", { p_importe: num(t(f, "importe")), p_plazo: Number(t(f, "plazo")), p_motivo: t(f, "motivo") }, "Solicitud enviada al banco.");
 }
-export async function comprarEnTienda(_: Res, f: FormData) {
-  return rpc("comprar_en_tienda", { p_catalogo: t(f, "catalogo"), p_unidades: num(t(f, "unidades")) }, "Compra hecha. Tienes el justificante abajo.");
+// Las compras personales terminan en su factura simplificada
+export async function comprarPersonal(_: Res, f: FormData): Promise<Res> {
+  const lineas = lineasCatalogo(f);
+  if (!lineas.length) return { error: "La cesta está vacía." };
+  const s = await sb();
+  const { data, error } = await s.rpc("comprar_personal", { p_vendedor: Number(t(f, "vendedor")), p_lineas: lineas });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  redirect(`/personal/facturas/${data}?nueva=1`);
 }
-export async function contratarServicioPersonal(_: Res, f: FormData) {
-  return rpc("contratar_servicio_personal", { p_catalogo: t(f, "catalogo"), p_unidades: num(t(f, "unidades")) }, "Servicio contratado. Tienes el justificante abajo.");
-}
-export async function pagarGastoPersonal(_: Res, f: FormData) {
-  return rpc("pagar_gasto_personal", { p_tipo: t(f, "tipo"), p_total: num(t(f, "total")), p_concepto: t(f, "concepto") }, "Recibo pagado.");
+export async function pagarGastoPersonal(_: Res, f: FormData): Promise<Res> {
+  const s = await sb();
+  const { data, error } = await s.rpc("pagar_gasto_personal", { p_tipo: t(f, "tipo"), p_total: num(t(f, "total")), p_concepto: t(f, "concepto") });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  redirect(`/personal/facturas/${data}?nueva=1`);
 }
 export async function fijarReglasNomina(_: Res, f: FormData) {
   return rpc("fijar_reglas_nomina", { p_ss_trabajador: pct(f, "ss_trabajador"), p_ss_empresa: pct(f, "ss_empresa"), p_irpf: pct(f, "irpf") }, "Reglas guardadas.");

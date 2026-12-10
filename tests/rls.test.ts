@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { crearCuentasDeGrupo, entrar, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -17,7 +18,7 @@ async function como<T = Record<string, unknown>>(id: string | null, sql: string,
   await db.exec("begin");
   try {
     if (antes) await db.exec(antes);
-    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [id ?? ""]);
+    await entrarEnEmpresa(db, id ?? "");
     await db.exec(id ? "set local role authenticated" : "set local role anon");
     return (await db.query<T>(sql, params)).rows;
   } finally {
@@ -39,6 +40,7 @@ beforeAll(async () => {
   await db.query(alta, [U.g2a, "g2.a", "Alumno 2A", "alumno", 2]);
   await db.query(alta, [U.g3a, "g3.a", "Alumno 3A", "alumno", 3]);
   await db.query(alta, [U.g5a, "g5.a", "Alumno 5A", "alumno", 5]);
+  await crearCuentasDeGrupo(db);
 }, 60000);
 
 describe("visibilidad", () => {
@@ -63,7 +65,7 @@ describe("visibilidad", () => {
   });
   it("nadie ve perfiles de otro equipo salvo la profesora", async () => {
     expect(await como(U.g3a, "select * from public.perfiles where empresa_id = 1")).toHaveLength(0);
-    expect(await como(U.prof, "select * from public.perfiles")).toHaveLength(6);
+    expect(await como(U.prof, "select * from public.perfiles")).toHaveLength(12);
   });
   it("sin sesión no se lee nada", async () => {
     await expect(como(null, "select * from public.empresas")).rejects.toThrow(/permission denied/);
@@ -89,11 +91,11 @@ describe("edición entre equipos", () => {
   it("el equipo edita lo suyo y queda en el registro de cambios", async () => {
     await db.exec("begin");
     try {
-      await db.query("select set_config('request.jwt.claim.sub', $1, true)", [U.g1a]);
+      await entrarEnEmpresa(db, U.g1a);
       await db.exec("set local role authenticated");
       await db.query("select public.actualizar_empresa(1::smallint, 'Ferrán Nuevo', 'Acero')");
       expect((await db.query("select * from public.registro_cambios")).rows).toHaveLength(0);
-      await db.query("select set_config('request.jwt.claim.sub', $1, true)", [U.prof]);
+      await entrarEnEmpresa(db, U.prof);
       const log = (await db.query<{ campo: string; valor_anterior: string; hecho_por: string }>("select * from public.registro_cambios order by id")).rows;
       expect(log.map((l) => l.campo)).toEqual(["nombre", "actividad"]);
       expect(log[0].valor_anterior).toBe("Suministros Ferrán, S.L.");
@@ -120,10 +122,10 @@ describe("integrantes", () => {
   it("quien está de baja deja de ver datos, pero su perfil se conserva", async () => {
     await db.exec("begin");
     try {
-      await db.query("select set_config('request.jwt.claim.sub', $1, true)", [U.g1a]);
+      await entrarEnEmpresa(db, U.g1a);
       await db.exec("set local role authenticated");
       await db.query("select public.dar_baja_integrante($1)", [U.g1b]);
-      await db.query("select set_config('request.jwt.claim.sub', $1, true)", [U.g1b]);
+      await entrar(db, U.g1b);
       expect((await db.query("select * from public.movimientos_banco")).rows).toHaveLength(0);
       expect((await db.query("select * from public.perfiles where id = $1", [U.g1b])).rows).toHaveLength(1);
     } finally {
@@ -166,7 +168,7 @@ describe("clave de servidor", () => {
     await db.exec("begin");
     try {
       await db.exec("set local role service_role");
-      expect((await db.query("select * from public.perfiles")).rows).toHaveLength(6);
+      expect((await db.query("select * from public.perfiles")).rows).toHaveLength(12);
       await expect(db.query("update public.empresas set nombre = 'X'")).rejects.toThrow(/permission denied/);
     } finally {
       await db.exec("rollback");

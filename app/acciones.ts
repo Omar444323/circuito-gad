@@ -108,7 +108,7 @@ export async function altaIntegrante(_: Res, f: FormData): Promise<Res> {
   const yo = (cuenta.cuenta_grupo && (await firmanteDe(cuenta))) || cuenta;
   const empresa = Number(t(f, "empresa"));
   const nombre = t(f, "nombre");
-  if (yo.rol !== "profesora" && yo.empresa_id !== empresa) return { error: "No puedes editar los datos de otro equipo" };
+  if (cuenta.rol !== "profesora" && (!cuenta.cuenta_grupo || cuenta.empresa_id !== empresa)) return { error: "No puedes editar los datos de otro equipo" };
   if (!nombre) return { error: "Escribe el nombre del integrante." };
   try {
     const { usuario, clave } = await crearAlumno(nombre, empresa, yo.id);
@@ -160,8 +160,8 @@ export async function crearCuentasIniciales(_: Res, f: FormData): Promise<Res> {
   const hay = await a.from("perfiles").select("id", { count: "exact", head: true });
   if (hay.error) return { error: "No se ha podido comprobar el estado: " + hay.error.message };
   if (hay.count) return { error: "Las cuentas ya están creadas." };
-  const cuentas: { usuario: string; nombre: string; rol: string; empresa_id: number | null }[] = [{ usuario: "profesora", nombre: "Profesora", rol: "profesora", empresa_id: null }];
-  for (let g = 1; g <= 6; g++) cuentas.push({ usuario: "grupo" + g, nombre: "Cuenta inicial grupo " + g, rol: "alumno", empresa_id: g });
+  const cuentas: { usuario: string; nombre: string; rol: string; empresa_id: number | null; cuenta_grupo: boolean }[] = [{ usuario: "profesora", nombre: "Profesora", rol: "profesora", empresa_id: null, cuenta_grupo: false }];
+  for (let g = 1; g <= 6; g++) cuentas.push({ usuario: "grupo" + g, nombre: "Cuenta inicial grupo " + g, rol: "alumno", empresa_id: g, cuenta_grupo: true });
   const salida: string[] = [];
   for (const c of cuentas) {
     const clave = claveTemporal();

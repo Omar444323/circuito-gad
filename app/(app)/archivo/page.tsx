@@ -4,7 +4,7 @@ import { sb } from "@/lib/supabase";
 import { fecha, fmt } from "@/lib/formato";
 
 type Doc = { tipo: string; num: string; fecha: string; sentido: string; otra_id: number | null; estado: string; importe: number | null; pedido_id: number | null; presupuesto_id: number | null; elaboro: string | null; reviso: string | null };
-const TIPOS: [string, string][] = [["presupuesto", "Presupuestos"], ["pedido", "Pedidos"], ["albaran", "Albaranes"], ["factura", "Facturas"], ["rectificativa", "Rectificativas"], ["justificante", "Justificantes"], ["ticket", "Tickets"], ["deuda", "Deudas"], ["nomina", "Nóminas"], ["fianza", "Fianzas"], ["iva", "Modelos de IVA"], ["otro", "Otros"]];
+const TIPOS: [string, string][] = [["presupuesto", "Presupuestos"], ["pedido", "Pedidos"], ["albaran", "Albaranes"], ["factura", "Facturas"], ["rectificativa", "Rectificativas"], ["justificante", "Justificantes"], ["ticket", "Tickets y facturas simplificadas"], ["deuda", "Deudas"], ["nomina", "Nóminas"], ["fianza", "Fianzas"], ["iva", "Modelos de IVA"], ["otro", "Otros"]];
 const ETIQUETA: Record<string, string> = { presupuesto: "Presupuesto", pedido: "Pedido", albaran: "Albarán", factura: "Factura", rectificativa: "Rectificativa", justificante: "Justificante", ticket: "Ticket", deuda: "Deuda", nomina: "Nómina", fianza: "Fianza", iva: "IVA", otro: "Otro" };
 const IMPRIMIBLES = ["pedido", "albaran", "factura", "rectificativa", "justificante"];
 const COLOR: Record<string, string> = { rechazado: "bad", rechazada: "bad", importado: "info", emitida: "info", "por confirmar": "info" };

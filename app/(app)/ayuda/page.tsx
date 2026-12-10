@@ -15,9 +15,9 @@ export default async function Ayuda() {
         <ol className="steps">
           <li>Si hace falta, el comprador pide un <Link href="/presupuestos">presupuesto</Link> y negocian.</li>
           <li>El comprador envía el pedido desde <Link href="/operaciones/nuevo">Nuevo pedido</Link>.</li>
-          <li>El proveedor lo acepta o lo rechaza en 1 día lectivo, con uno de los motivos de las normas.</li>
+          <li>El proveedor lo acepta o lo rechaza en 2 días lectivos, con uno de los motivos de las normas.</li>
           <li>El proveedor entrega y emite el albarán. El comprador lo confirma o lo rechaza.</li>
-          <li>El proveedor emite la factura en 2 días lectivos.</li>
+          <li>El proveedor emite la factura.</li>
           <li>El comprador la revisa con la lista de comprobación y la acepta o la rechaza.</li>
           <li>El comprador deja constancia de sus registros: el borrador manual y el asiento en el diario.</li>
           <li>El comprador paga por banco o, si lo acuerdan, la deja a deber.</li>

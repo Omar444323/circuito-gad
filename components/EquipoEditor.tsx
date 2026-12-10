@@ -1,3 +1,4 @@
+import { BalanceInicial } from "@/components/BalanceInicial";
 import { Form } from "@/components/Form";
 import { altaIntegrante, darBaja, guardarArticulo, guardarEmpresa, guardarNombre, guardarReceta, quitarArticulo } from "@/app/acciones";
 import { sb } from "@/lib/supabase";
@@ -26,6 +27,7 @@ export async function EquipoEditor({ empresa }: { empresa: number }) {
           <p className="hint">{e?.corto} · Sector: {e?.sector} · IBAN <span className="mono">{e?.iban}</span>. El número de grupo, el sector y el IBAN no cambian.</p>
         </Form>
       </section>
+      <BalanceInicial empresa={empresa} />
       <section className="card"><h2>Integrantes</h2>
         <div>{gente?.map((m) => (
           <div className="fila" key={m.id}>

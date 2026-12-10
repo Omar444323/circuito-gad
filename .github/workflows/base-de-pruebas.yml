@@ -1,0 +1,40 @@
+# Rehace desde cero la base de pruebas («Entorno conta» en Supabase), que usan las previews de Vercel.
+# Nunca toca producción: solo usa el secreto TEST_DATABASE_URL, que apunta a la base de pruebas.
+# Se lanza a mano (Actions > Base de pruebas > Run workflow) o al cambiar migraciones o el seed fuera de main.
+name: Base de pruebas
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["supabase/**", ".github/workflows/base-de-pruebas.yml"]
+concurrency: base-de-pruebas
+jobs:
+  rehacer:
+    runs-on: ubuntu-latest
+    env:
+      DB: ${{ secrets.TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar el secreto
+        run: |
+          if [ -z "$DB" ]; then echo "::error::Falta el secreto TEST_DATABASE_URL"; exit 1; fi
+          # Protección: la base de pruebas es vyucdcrjnjgfadxznuaa; producción (mqfxubykhacdurjjhjst) nunca
+          case "$DB" in *mqfxubykhacdurjjhjst*) echo "::error::TEST_DATABASE_URL apunta a producción"; exit 1;; esac
+          case "$DB" in *vyucdcrjnjgfadxznuaa*) ;; *) echo "::error::TEST_DATABASE_URL no es la base de pruebas"; exit 1;; esac
+      - name: Vaciar
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 <<'SQL'
+          delete from auth.users;
+          drop schema if exists public cascade;
+          create schema public;
+          grant usage on schema public to postgres, anon, authenticated, service_role;
+          grant all on schema public to postgres, service_role;
+          alter default privileges in schema public grant all on tables to postgres, anon, authenticated, service_role;
+          alter default privileges in schema public grant all on functions to postgres, anon, authenticated, service_role;
+          alter default privileges in schema public grant all on sequences to postgres, anon, authenticated, service_role;
+          SQL
+      - name: Migraciones y datos iniciales
+        run: |
+          for f in $(ls supabase/migrations/*.sql | sort); do echo "== $f"; psql "$DB" -v ON_ERROR_STOP=1 -q -f "$f"; done
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql
+          psql "$DB" -c "select count(*) as tablas from information_schema.tables where table_schema = 'public'"

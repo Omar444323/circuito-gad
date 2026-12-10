@@ -2,7 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
+import { MARCAR_DIARIO, crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
 import { calcularFactura } from "../lib/calculo";
 
 const U = {
@@ -147,13 +147,45 @@ describe("recorrido completo: G2 compra al G1 y paga por el banco", () => {
   });
   it("sin borrador y diario del comprador no se ordena el pago", async () => {
     await expect(acto(U.g2, "select public.ordenar_pago($1)", [p])).rejects.toThrow(/borrador manual/);
-    await expect(acto(U.g2, "select public.marcar_registro($1, 'diario')", [p])).rejects.toThrow(/Primero va el borrador/);
+    await expect(acto(U.g2, MARCAR_DIARIO, [p])).rejects.toThrow(/Primero va el borrador/);
     await expect(acto(U.g3, "select public.marcar_registro($1, 'borrador')", [p])).rejects.toThrow(/no es de tu empresa/);
     await acto(U.g1, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g1, "select public.marcar_registro($1, 'diario')", [p]);
+    await acto(U.g1, MARCAR_DIARIO, [p]);
     await expect(acto(U.g2, "select public.ordenar_pago($1)", [p])).rejects.toThrow(/borrador manual/);
     await acto(U.g2, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g2b, "select public.marcar_registro($1, 'diario')", [p]);
+    // El diario pide un asiento propio, vigente, sin errores, del tipo del lado y sin usar
+    const [{ num: fra }] = await acto(U.g2, "select num from public.facturas where pedido_id = $1 and estado = 'aceptada'", [p]);
+    const asiento = async (u: string, tipo: string, lineas: string) => Number((await acto(u, "select public.guardar_asiento(null, $1, public.hoy(), 'Prueba', $2::jsonb, $3) id", [tipo, lineas, u === U.g3 ? null : fra]))[0].id);
+    const COMPRA = '[{"cuenta":"600","lado":"debe","importe":50},{"cuenta":"400","lado":"haber","importe":50}]';
+    const mal = await asiento(U.g2, "compra", '[{"cuenta":"600","lado":"debe","importe":50},{"cuenta":"400","lado":"haber","importe":40}]');
+    const venta = await asiento(U.g2, "venta", '[{"cuenta":"430","lado":"debe","importe":50},{"cuenta":"700","lado":"haber","importe":50}]');
+    const ajeno = await asiento(U.g3, "compra", COMPRA);
+    const anulado = await asiento(U.g2, "compra", COMPRA);
+    const bueno = await asiento(U.g2, "compra", COMPRA);
+    await acto(U.g2, "select public.anular_asiento($1)", [anulado]);
+    const [{ id: usadoPorG1 }] = await acto(U.g1, "select asiento_id id from public.registros_contables where pedido_id = $1 and lado = 'vendedor' and paso = 'diario'", [p]);
+    const sql = "select public.marcar_registro($1, 'diario', $2)";
+    for (const [x, e] of [[null, /Elige el asiento/], [mal, /tiene errores/], [venta, /tipo compra, gasto o inmovilizado/], [ajeno, /no es de tu empresa/], [anulado, /anulado/], [Number(usadoPorG1), /no es de tu empresa/]] as const)
+      await expect(acto(U.g2, sql, [p, x])).rejects.toThrow(e);
+    await expect(acto(U.g2, "select public.marcar_registro($1, 'borrador', $2)", [p, bueno])).rejects.toThrow(/ya está marcado/);
+    expect((await acto(U.g2, "select id from public.asientos_para_diario($1)", [p])).map((r) => Number(r.id))).toEqual([bueno]);
+    await acto(U.g2b, sql, [p, bueno]);
+    await expect(acto(U.g2, "select public.anular_asiento($1)", [bueno])).rejects.toThrow(/corrígelo en vez de anularlo/);
+    expect(await acto(U.g2, "select id from public.asientos_para_diario($1)", [p])).toHaveLength(0);
+    // El asiento vinculado se compara con la factura: solo avisa
+    const cmp = async (u: string, lado: string) => (await acto(u, "select public.comparar_con_factura($1, $2) r", [p, lado]))[0].r as { texto: string }[];
+    const [f] = await acto(U.g2, "select base, cuota from public.facturas where pedido_id = $1 and estado = 'aceptada'", [p]);
+    const avisos = (await cmp(U.g2, "comprador")).map((a) => a.texto).join(" | ");
+    expect(avisos).toMatch(/La base del asiento \(50,00 €\) no coincide/);
+    expect(avisos).toMatch(/IVA en la 472 \(0,00 €\)/);
+    expect(Number(f.cuota)).toBeGreaterThan(0);
+    await expect(cmp(U.g2, "vendedor")).rejects.toThrow(/tu propia contabilidad/);
+    await expect(cmp(U.g3, "comprador")).rejects.toThrow(/no es de tu empresa/);
+    expect(await cmp(U.prof, "vendedor")).toHaveLength(Number(f.base) === 100 && Number(f.cuota) === 21 ? 0 : 2);
+    // Corregido con las cifras de la factura, deja de avisar
+    const lineas = JSON.stringify([{ cuenta: "600", lado: "debe", importe: Number(f.base) }, { cuenta: "472", lado: "debe", importe: Number(f.cuota) }, { cuenta: "400", lado: "haber", importe: Number(f.base) + Number(f.cuota) }]);
+    await acto(U.g2, "select public.guardar_asiento($1, 'compra', public.hoy(), 'Compra al G1', $2::jsonb, $3)", [bueno, lineas, fra]);
+    expect(await cmp(U.g2, "comprador")).toEqual([]);
   });
   it("al ordenar el pago el dinero se mueve solo: cargo, abono, comisión y un mismo justificante", async () => {
     const [r] = await acto(U.g2, "select public.ordenar_pago($1) id", [p]);
@@ -199,7 +231,7 @@ describe("servicios y límites de pago", () => {
     expect(f.v).toBe("2026-11-11");
     await acto(U.g1, "select public.aceptar_factura($1, $2)", [p, LISTA]);
     await acto(U.g1, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g1, "select public.marcar_registro($1, 'diario')", [p]);
+    await acto(U.g1, MARCAR_DIARIO, [p]);
     await acto(U.g1, "select public.ordenar_pago($1) id", [p]);
     expect(await etapa(p)).toBe("pagado");
     const nums = await acto(U.g1, "select num, estado from public.ordenes_pago where pedido_id = $1 order by id", [p]);
@@ -215,7 +247,7 @@ describe("servicios y límites de pago", () => {
     await facturar(U.g3, p);
     await acto(U.g6, "select public.aceptar_factura($1, $2)", [p, LISTA]);
     await acto(U.g6, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g6, "select public.marcar_registro($1, 'diario')", [p]);
+    await acto(U.g6, MARCAR_DIARIO, [p]);
     await expect(acto(U.g6, "select public.ordenar_pago($1)", [p])).rejects.toThrow(/descubierto/);
     expect(await etapa(p)).toBe("factura_aceptada");
   });

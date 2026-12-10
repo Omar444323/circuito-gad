@@ -247,7 +247,8 @@ export async function rechazarFactura(_: Res, f: FormData) {
   return rpc("rechazar_factura", { p_id: id(f), p_motivo: t(f, "motivo") }, "Factura rechazada.");
 }
 export async function marcarRegistro(_: Res, f: FormData) {
-  return rpc("marcar_registro", { p_id: id(f), p_paso: t(f, "paso") }, "Marcado.");
+  const asiento = t(f, "asiento");
+  return rpc("marcar_registro", { p_id: id(f), p_paso: t(f, "paso"), p_asiento: asiento ? Number(asiento) : null }, "Marcado.");
 }
 export async function ordenarPago(_: Res, f: FormData) {
   return rpc("ordenar_pago", { p_id: id(f) }, "Pago realizado.");

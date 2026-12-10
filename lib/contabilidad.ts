@@ -5,7 +5,7 @@ import { sb } from "./supabase";
 export type Lado = "debe" | "haber";
 export type Revision = { nivel: "error" | "aviso"; texto: string };
 export type Apunte = { id: number; orden: number; cuenta: string; nombre: string; lado: Lado; importe: number };
-export type Asiento = { id: number; empresa_id: number; num: number; fecha: string; tipo: string; concepto: string; descuadre: number; avisos: Revision[]; con_error: boolean; elaboro_nombre: string; cambio_nombre: string | null; anulado_nombre: string | null; anulado_en: string | null; apuntes: Apunte[] };
+export type Asiento = { id: number; empresa_id: number; num: number; fecha: string; tipo: string; concepto: string; descuadre: number; avisos: Revision[]; con_error: boolean; elaboro_nombre: string; cambio_nombre: string | null; documento: string | null; revisado_nombre: string | null; anulado_nombre: string | null; anulado_en: string | null; apuntes: Apunte[] };
 export type TipoAsiento = { clave: string; nombre: string; color: string; ayuda_debe: string; ayuda_haber: string };
 export type Cuenta = { codigo: string; nombre: string };
 export type MovimientoMayor = { asiento: number; num: number; fecha: string; concepto: string; lado: Lado; importe: number; saldo: number; con_error: boolean };
@@ -39,4 +39,20 @@ export async function descuadrados(empresa: number) {
   const s = await sb();
   const { data } = await s.from("asientos").select("id, num").eq("empresa_id", empresa).is("anulado_en", null).neq("descuadre", 0).order("num");
   return (data ?? []) as { id: number; num: number }[];
+}
+
+// Si la empresa ya tiene un asiento de apertura vigente, el balance inicial del punto 10 está en su diario y no se suma aparte
+export async function tieneApertura(empresa: number, hasta?: string) {
+  const s = await sb();
+  let q = s.from("asientos").select("id", { count: "exact", head: true }).eq("empresa_id", empresa).eq("tipo", "apertura").is("anulado_en", null);
+  if (hasta) q = q.lte("fecha", hasta);
+  const { count } = await q;
+  return !!count;
+}
+
+// Números de documento de mi empresa para sugerirlos al escribir un asiento
+export async function documentosParaAsiento() {
+  const s = await sb();
+  const { data } = await s.rpc("documentos_para_asiento");
+  return (data ?? []) as { num: string; tipo: string; fecha: string }[];
 }

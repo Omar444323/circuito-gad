@@ -7,22 +7,37 @@ import * as A from "@/app/acciones-circuito";
 import { actorDe, deudaVencida, enCamino, ETAPAS, gestor, MOTIVOS_PEDIDO, posicion, textoPlazo, vencido, type Deuda, type Pedido } from "@/lib/circuito";
 import { fecha, fmt } from "@/lib/formato";
 
-export type Registro = { lado: string; paso: string; hecho_nombre: string };
+export type Registro = { lado: string; paso: string; hecho_nombre: string; asiento_id: number | null };
+export type AsientoDiario = { id: number; num: number; fecha: string; tipo: string; concepto: string; total: number };
 export type Bloqueo = { etapa: string; etapa_desde: string; comunicado_fecha: string | null; registrado: boolean };
 type Props = {
   p: Pedido; miEmpresa: number | null; hoy: string; factura?: Factura; registros: Registro[]; empresas: Empresa[]; comision: number; disponible: number | null; bloqueos: Bloqueo[]; lineas: Linea[];
-  rectificativas: Rectificativa[]; faltan: { descripcion: string; tienes: number; piden: number }[]; hayAlmacen: boolean; porVincular: { linea_id: number; descripcion: string }[]; misArticulos: { id: string; nombre: string }[]; deudas: Deuda[]; ivaCatalogo: number; variosIva: boolean;
+  rectificativas: Rectificativa[]; faltan: { descripcion: string; tienes: number; piden: number }[]; hayAlmacen: boolean; porVincular: { linea_id: number; descripcion: string }[]; misArticulos: { id: string; nombre: string }[]; deudas: Deuda[]; ivaCatalogo: number; variosIva: boolean; asientosDiario: AsientoDiario[];
 };
 const Oculto = ({ p }: { p: Pedido }) => <input type="hidden" name="pedido" value={p.id} />;
 
-function Registros({ p, lado, registros }: { p: Pedido; lado: string; registros: Registro[] }) {
+function Registros({ p, lado, registros, asientos }: { p: Pedido; lado: string; registros: Registro[]; asientos: AsientoDiario[] }) {
   const hecho = (paso: string) => registros.find((r) => r.lado === lado && r.paso === paso);
-  const item = (paso: string, texto: string, activo: boolean) => {
-    const r = hecho(paso);
-    if (r) return <li className="done" key={paso}><span>{texto} · <span className="muted">{r.hecho_nombre}</span></span></li>;
-    return <li className={activo ? "now" : ""} key={paso}><span>{texto}{activo && <Form action={A.marcarRegistro} boton="Marcar hecho" clase="btn sm"><Oculto p={p} /><input type="hidden" name="paso" value={paso} /></Form>}</span></li>;
-  };
-  return <ol className="steps">{item("borrador", "Borrador manual", true)}{item("diario", "Registro en el diario de Excel", !!hecho("borrador"))}</ol>;
+  const borrador = hecho("borrador");
+  const diario = hecho("diario");
+  return (
+    <ol className="steps">
+      {borrador
+        ? <li className="done"><span>Borrador manual · <span className="muted">{borrador.hecho_nombre}</span></span></li>
+        : <li className="now"><span>Borrador manual<Form action={A.marcarRegistro} boton="Marcar hecho" clase="btn sm"><Oculto p={p} /><input type="hidden" name="paso" value="borrador" /></Form></span></li>}
+      {diario
+        ? <li className="done"><span>Asiento en el libro diario · <span className="muted">{diario.hecho_nombre}</span>{diario.asiento_id && <> · <Link href={"/contabilidad/" + diario.asiento_id}>ver asiento</Link></>}</span></li>
+        : <li className={borrador ? "now" : ""}><span>Asiento en el libro diario
+          {borrador && (asientos.length
+            ? <Form action={A.marcarRegistro} boton="Vincular el asiento" clase="btn sm"><Oculto p={p} /><input type="hidden" name="paso" value="diario" />
+                <label>Asiento que recoge esta {lado === "comprador" ? "compra" : "venta"}<select className="in" name="asiento" required defaultValue="">
+                  <option value="" disabled>Elige el asiento</option>
+                  {asientos.map((a) => <option key={a.id} value={a.id}>N.º {a.num} · {fecha(a.fecha)} · {a.concepto} · {fmt(a.total)}</option>)}
+                </select></label></Form>
+            : <p className="hint">Escribe primero el asiento en <Link href="/contabilidad/nuevo">Contabilidad</Link>, sin errores y de tipo {lado === "comprador" ? "compra, gasto o inmovilizado" : "venta"}. Después vuelve aquí para vincularlo.</p>)}
+        </span></li>}
+    </ol>
+  );
 }
 
 function Bloqueos({ p, miEmpresa, hoy, bloqueos, empresas }: Pick<Props, "p" | "miEmpresa" | "hoy" | "bloqueos" | "empresas">) {
@@ -44,7 +59,7 @@ function Bloqueos({ p, miEmpresa, hoy, bloqueos, empresas }: Pick<Props, "p" | "
   return <div className="note bad">Plazo vencido el {lim}. {b?.comunicado_fecha ? "El otro equipo ya lo ha comunicado a la profesora." : ""}</div>;
 }
 
-function Paso({ p, miEmpresa, hoy, factura, registros, empresas, comision, disponible, lineas, rectificativas, faltan, hayAlmacen, porVincular, misArticulos, ivaCatalogo, variosIva }: Props) {
+function Paso({ p, miEmpresa, hoy, factura, registros, empresas, comision, disponible, lineas, rectificativas, faltan, hayAlmacen, porVincular, misArticulos, ivaCatalogo, variosIva, asientosDiario }: Props) {
   const avisoFaltan = faltan.length > 0 ? "No tienes existencias suficientes de: " + faltan.map((l) => l.descripcion + " (tienes " + l.tienes + ", piden " + l.piden + ")").join("; ") + "." : "";
   const actor = actorDe(p, hoy);
   const nombre = (g: number | null) => empresas.find((e) => e.id === g)?.corto;
@@ -99,7 +114,7 @@ function Paso({ p, miEmpresa, hoy, factura, registros, empresas, comision, dispo
       );
     case "factura_aceptada": {
       if (registros.filter((r) => r.lado === "comprador").length < 2) {
-        return <div className="stack"><p>Antes de ordenar el pago, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} /><p className="hint">Haz el borrador a mano y después escribe el asiento en el diario, en Contabilidad.</p></div>;
+        return <div className="stack"><p>Antes de ordenar el pago, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} asientos={asientosDiario} /><p className="hint">Haz el borrador a mano y después escribe el asiento en el diario, en Contabilidad.</p></div>;
       }
       if (!factura) return null;
       const aceptadas = rectificativas.filter((r) => r.estado === "aceptada").reduce((a, r) => a + Number(r.total), 0);
@@ -154,14 +169,14 @@ function DejarADeber({ p, miEmpresa, deudas }: Pick<Props, "p" | "miEmpresa" | "
   );
 }
 
-function ADeber({ p, miEmpresa, hoy, deudas, registros }: Props) {
+function ADeber({ p, miEmpresa, hoy, deudas, registros, asientosDiario }: Props) {
   const d = deudas.find((x) => x.origen === "compra" && x.estado === "vigente");
   if (!d) return null;
   const faltan = miEmpresa === p.comprador_id && registros.filter((r) => r.lado === "comprador").length < 2;
   return (
     <div className="stack">
       <div className={"note " + (deudaVencida(d, hoy) ? "bad" : "warn")}>Factura a deber. Quedan {fmt(d.pendiente)} de {fmt(d.importe)}. {deudaVencida(d, hoy) ? "Venció" : "Vence"} el {fecha(d.vencimiento as string)}.</div>
-      {faltan && <div className="stack"><p>Antes de pagar, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} /></div>}
+      {faltan && <div className="stack"><p>Antes de pagar, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} asientos={asientosDiario} /></div>}
       {miEmpresa && <Link className="btn ghost" href="/deudas" style={{ alignSelf: "flex-start", textDecoration: "none" }}>Ir a Deudas</Link>}
     </div>
   );
@@ -183,7 +198,7 @@ export function AccionesPedido(props: Props) {
   return (
     <div className="stack">
       <Bloqueos {...props} />
-      {venta && <div className="stack"><p><strong>Tu registro de la venta</strong> <span className="hint">(no bloquea el circuito)</span></p><Registros p={p} lado="vendedor" registros={registros} /></div>}
+      {venta && <div className="stack"><p><strong>Tu registro de la venta</strong> <span className="hint">(no bloquea el circuito)</span></p><Registros p={p} lado="vendedor" registros={registros} asientos={props.asientosDiario} /></div>}
       {pendiente && miEmpresa === gestor(p) && <div className="note info">Rectificativa {pendiente.num} pendiente de revisión por el cliente.</div>}
       {!pendiente && miEmpresa === gestor(p) && factura && (p.etapa === "factura_aceptada" || p.etapa === "a_deber" || (p.etapa === "pagado" && p.vendedor_id <= 6)) && <FormRectificativa p={p} factura={factura} />}
       <DejarADeber p={p} miEmpresa={miEmpresa} deudas={props.deudas} />

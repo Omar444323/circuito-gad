@@ -11,13 +11,17 @@ const total = (ls: Linea[], lado: Lado) => Math.round(ls.reduce((a, l) => a + n(
 const enviables = (ls: Linea[]) => ls.filter((l) => l.cuenta || l.debe || l.haber).map((l) => ({ cuenta: l.cuenta, lado: (l.haber !== "" ? "haber" : "debe") as Lado, importe: l.debe === "" && l.haber === "" ? null : n(l.haber !== "" ? l.haber : l.debe) }));
 
 // Se escribe a mano. La revisión la hace la base de datos, con las mismas reglas que al guardar
-export function AsientoEditor({ tipos, cuentas, hoy, vista, asiento }: { tipos: TipoAsiento[]; cuentas: Cuenta[]; hoy: string; vista: string; asiento?: Asiento }) {
+// Asientos internos (punto 3.3 de las normas): no necesitan documento. Mismo criterio que _documento_obligatorio en la base de datos
+const SIN_DOCUMENTO = ["apertura", "amortizacion", "existencias", "iva", "regularizacion", "cierre", "aportacion", "otro"];
+
+export function AsientoEditor({ tipos, cuentas, hoy, vista, asiento, documentos }: { tipos: TipoAsiento[]; cuentas: Cuenta[]; hoy: string; vista: string; asiento?: Asiento; documentos: { num: string; tipo: string; fecha: string }[] }) {
   const [lineas, setLineas] = useState<Linea[]>(() => asiento
     ? [...asiento.apuntes].sort((a, b) => a.orden - b.orden).map((x, k) => ({ k, cuenta: x.cuenta, debe: x.lado === "debe" ? String(Number(x.importe)) : "", haber: x.lado === "haber" ? String(Number(x.importe)) : "" }))
     : [0, 1, 2].map((k) => ({ k, cuenta: "", debe: "", haber: "" })));
   const [tipo, setTipo] = useState(asiento?.tipo ?? "");
   const [fecha, setFecha] = useState(asiento?.fecha ?? hoy);
   const [concepto, setConcepto] = useState(asiento?.concepto ?? "");
+  const [documento, setDocumento] = useState(asiento?.documento ?? "");
   const [avisos, setAvisos] = useState<Revision[]>([]);
   const [r, enviar, pendiente] = useActionState(guardarAsiento, null);
   const siguiente = useRef(lineas.length);
@@ -46,6 +50,10 @@ export function AsientoEditor({ tipos, cuentas, hoy, vista, asiento }: { tipos: 
         <label>Fecha<input className="in" type="date" name="fecha" max={hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} required /></label>
         <label>Concepto<input className="in" name="concepto" maxLength={200} value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="Por ejemplo, Fra. F2-0003" required /></label>
       </div>
+      <label>Documento justificativo{tipo && SIN_DOCUMENTO.includes(tipo) ? " (no hace falta en este tipo)" : ""}
+        <input className="in mono" name="documento" list="documentos" maxLength={60} autoComplete="off" value={documento} onChange={(e) => setDocumento(e.target.value)} placeholder="Número de la factura, nómina, justificante…" required={!!tipo && !SIN_DOCUMENTO.includes(tipo)} />
+      </label>
+      <datalist id="documentos">{documentos.map((d) => <option key={d.num} value={d.num}>{d.tipo} · {d.fecha.split("-").reverse().join("/")}</option>)}</datalist>
       {elegido && <div className="note info"><strong>Debe:</strong> {elegido.ayuda_debe}<br /><strong>Haber:</strong> {elegido.ayuda_haber}</div>}
       <datalist id="plan">{cuentas.filter((c) => c.codigo.length > 2).map((c) => <option key={c.codigo} value={c.codigo}>{c.nombre}</option>)}</datalist>
       <div className="tw"><table className="t lineas">

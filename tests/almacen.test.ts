@@ -2,7 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
+import { MARCAR_DIARIO, crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -142,7 +142,7 @@ describe("casos numéricos obligatorios", () => {
   });
   it("con la rectificativa pendiente no se puede ordenar el pago", async () => {
     await acto(U.g2, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g2, "select public.marcar_registro($1, 'diario')", [p]);
+    await acto(U.g2, MARCAR_DIARIO, [p]);
     await expect(acto(U.g2, "select public.ordenar_pago($1)", [p])).rejects.toThrow(/rectificativa pendiente/);
   });
   it("aceptarla mueve los dos almacenes", async () => {

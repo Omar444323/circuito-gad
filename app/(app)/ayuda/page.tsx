@@ -22,7 +22,7 @@ export default async function Ayuda() {
           <li>El comprador deja constancia de sus registros: el borrador manual y el asiento en el diario.</li>
           <li>El comprador paga por banco o, si lo acuerdan, la deja a deber.</li>
         </ol>
-        <p className="hint" style={{ marginTop: 8 }}>En <Link href="/operaciones">Operaciones</Link> ves lo que te toca. El número junto a cada sección del menú indica cuántas cosas tienes pendientes.</p>
+        <p className="hint" style={{ marginTop: 8 }}>En <Link href="/operaciones">Operaciones</Link> ves lo que te toca. El número junto a cada sección o carpeta del menú indica cuántas cosas tienes pendientes.</p>
       </section>
       <section className="card"><h2>Preguntas frecuentes</h2>
         <div className="stack">
@@ -36,6 +36,7 @@ export default async function Ayuda() {
           <Pregunta t="¿Dónde guardo y descargo los documentos?"><p>En <Link href="/archivo">Archivo</Link> está todo lo emitido y recibido. Puedes filtrarlo, descargarlo en Excel o CSV e imprimir cada documento o guardarlo como PDF.</p></Pregunta>
           <Pregunta t="¿Cómo escribo un asiento?"><p>En <Link href="/contabilidad">Contabilidad</Link>, pulsa «Nuevo asiento» y elige primero el tipo. Escribe cada cuenta con su número y su importe en el debe o en el haber. Si no recuerdas el número, búscalo en la <Link href="/contabilidad/leyenda">leyenda</Link>.</p></Pregunta>
           <Pregunta t="¿Qué significa la exclamación de un asiento?"><p>Que tiene un fallo: el debe y el haber no suman lo mismo, falta una cuenta, está en el lado contrario o no es propia de ese tipo. Debajo pone qué revisar. Lo que lleva un interrogante es solo una recomendación. Que no salga nada no garantiza que esté bien: la app no sabe si el importe es el de la factura.</p></Pregunta>
+          <Pregunta t="¿Cómo pongo a mano las secciones que más uso?"><p>Pulsa la estrella que hay junto a su nombre en el menú y quedará fijada arriba. Para quitarla, púlsala otra vez. Las fijadas son tuyas: no cambian las de tus compañeros y te siguen aunque uses otro ordenador.</p></Pregunta>
           <Pregunta t="¿Por qué hay secciones sin activar?"><p>IVA, nóminas, financiación y otras partes se activan cuando se explican en clase. En la página de inicio puedes ver cuáles están activas.</p></Pregunta>
         </div>
       </section>

@@ -3,7 +3,7 @@ export type Entrada = [string, string, number?];
 // Sin nombre, sus pestañas van sueltas; con nombre, en una carpeta que se abre y se cierra
 export type Carpeta = { nombre?: string; entradas: Entrada[] };
 
-const CONTABILIDAD = (conFallos?: number): Entrada[] => [["/contabilidad", "Libro diario", conFallos], ["/contabilidad/mayor", "Libro mayor"], ["/contabilidad/cuentas", "Cuentas y saldos"], ["/contabilidad/leyenda", "Leyenda de cuentas"]];
+const CONTABILIDAD = (conFallos?: number): Entrada[] => [["/contabilidad", "Libro diario", conFallos], ["/contabilidad/mayor", "Libro mayor"], ["/contabilidad/cuentas", "Cuentas y saldos"], ["/contabilidad/estados", "Resultado y balance"], ["/contabilidad/leyenda", "Leyenda de cuentas"]];
 
 export function menuProfesora(n: { bloqueos: number; deudas: number; entregas: number; autorizaciones: number }): Carpeta[] {
   return [

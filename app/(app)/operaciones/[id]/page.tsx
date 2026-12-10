@@ -47,6 +47,10 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
   const tiposIva = [...new Set((ivas ?? []).map((x) => Number(x.iva)))];
   const parte = yo.empresa_id === p.comprador_id || yo.empresa_id === p.vendedor_id;
   const asientosDiario = (parte && posicion(p.etapa) >= posicion("factura_aceptada") ? ((await s.rpc("asientos_para_diario", { p_id: id })).data ?? []) : []) as unknown as AsientoDiario[];
+  // Diferencias entre el asiento vinculado y la factura: cada grupo ve las suyas y la profesora las de los dos
+  const lados = yo.rol === "profesora" ? ["comprador", "vendedor"] : yo.empresa_id === p.comprador_id ? ["comprador"] : yo.empresa_id === p.vendedor_id ? ["vendedor"] : [];
+  const comparaciones = (await Promise.all(lados.map(async (lado) => ({ lado, avisos: ((await s.rpc("comparar_con_factura", { p_id: id, p_lado: lado })).data ?? null) as { texto: string }[] | null }))))
+    .filter((c) => c.avisos !== null);
   const { data: deu } = await s.from("deudas").select("*").eq("pedido_id", id).order("id", { ascending: false });
   const envio = env.data as { id: number; num: string; etapa: string } | null;
   const puedeContratar = !envio && yo.empresa_id === p.comprador_id && !p.servicio && p.comprador_id !== 4 && p.etapa !== "pedido_rechazado" && p.etapa !== "pagado";
@@ -140,6 +144,9 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
           )}
           <section className="card"><h3>Circuito</h3>
             <ol className="steps">{pasos.map(([t, c]) => <li className={c} key={t}>{t}</li>)}</ol>
+            {comparaciones.map((c) => c.avisos?.length
+              ? <div className="note warn" key={c.lado}><strong>Asiento del {c.lado} frente a la factura:</strong><ul>{c.avisos.map((a) => <li key={a.texto}>{a.texto}</li>)}</ul></div>
+              : <div className="note good" key={c.lado}>El asiento del {c.lado} coincide con la factura en base, IVA y retención.</div>)}
             <p className="hint" style={{ marginTop: 4 }}>Los 8 pasos del punto 4 de las normas. En los pasos 5 y 6 la app solo deja constancia de quién los hizo: el borrador se hace a mano y el asiento se escribe en Contabilidad y se vincula aquí.</p>
           </section>
           <section className="card"><h3>Historial</h3>

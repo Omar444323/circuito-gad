@@ -171,6 +171,20 @@ describe("recorrido completo: G2 compra al G1 y paga por el banco", () => {
     await acto(U.g2b, sql, [p, bueno]);
     await expect(acto(U.g2, "select public.anular_asiento($1)", [bueno])).rejects.toThrow(/corrígelo en vez de anularlo/);
     expect(await acto(U.g2, "select id from public.asientos_para_diario($1)", [p])).toHaveLength(0);
+    // El asiento vinculado se compara con la factura: solo avisa
+    const cmp = async (u: string, lado: string) => (await acto(u, "select public.comparar_con_factura($1, $2) r", [p, lado]))[0].r as { texto: string }[];
+    const [f] = await acto(U.g2, "select base, cuota from public.facturas where pedido_id = $1 and estado = 'aceptada'", [p]);
+    const avisos = (await cmp(U.g2, "comprador")).map((a) => a.texto).join(" | ");
+    expect(avisos).toMatch(/La base del asiento \(50,00 €\) no coincide/);
+    expect(avisos).toMatch(/IVA en la 472 \(0,00 €\)/);
+    expect(Number(f.cuota)).toBeGreaterThan(0);
+    await expect(cmp(U.g2, "vendedor")).rejects.toThrow(/tu propia contabilidad/);
+    await expect(cmp(U.g3, "comprador")).rejects.toThrow(/no es de tu empresa/);
+    expect(await cmp(U.prof, "vendedor")).toHaveLength(Number(f.base) === 100 && Number(f.cuota) === 21 ? 0 : 2);
+    // Corregido con las cifras de la factura, deja de avisar
+    const lineas = JSON.stringify([{ cuenta: "600", lado: "debe", importe: Number(f.base) }, { cuenta: "472", lado: "debe", importe: Number(f.cuota) }, { cuenta: "400", lado: "haber", importe: Number(f.base) + Number(f.cuota) }]);
+    await acto(U.g2, "select public.guardar_asiento($1, 'compra', public.hoy(), 'Compra al G1', $2::jsonb)", [bueno, lineas]);
+    expect(await cmp(U.g2, "comprador")).toEqual([]);
   });
   it("al ordenar el pago el dinero se mueve solo: cargo, abono, comisión y un mismo justificante", async () => {
     const [r] = await acto(U.g2, "select public.ordenar_pago($1) id", [p]);

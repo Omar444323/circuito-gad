@@ -17,11 +17,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Comprobar el secreto
         run: |
-          if [ -z "$DB" ]; then echo "::error::Falta el secreto TEST_DATABASE_URL"; exit 1; fi
+          # Sin el secreto no hay nada que hacer: en un push solo avisa, para no poner en rojo el PR
+          if [ -z "$DB" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "::error::Falta el secreto TEST_DATABASE_URL"; exit 1; fi
+            echo "::warning::Falta el secreto TEST_DATABASE_URL: no se rehace la base de pruebas"; echo "SALTAR=1" >> "$GITHUB_ENV"; exit 0
+          fi
           # Protección: la base de pruebas es vyucdcrjnjgfadxznuaa; producción (mqfxubykhacdurjjhjst) nunca
           case "$DB" in *mqfxubykhacdurjjhjst*) echo "::error::TEST_DATABASE_URL apunta a producción"; exit 1;; esac
           case "$DB" in *vyucdcrjnjgfadxznuaa*) ;; *) echo "::error::TEST_DATABASE_URL no es la base de pruebas"; exit 1;; esac
       - name: Vaciar
+        if: env.SALTAR != '1'
         run: |
           psql "$DB" -v ON_ERROR_STOP=1 <<'SQL'
           delete from auth.users;
@@ -34,6 +39,7 @@ jobs:
           alter default privileges in schema public grant all on sequences to postgres, anon, authenticated, service_role;
           SQL
       - name: Migraciones y datos iniciales
+        if: env.SALTAR != '1'
         run: |
           for f in $(ls supabase/migrations/*.sql | sort); do echo "== $f"; psql "$DB" -v ON_ERROR_STOP=1 -q -f "$f"; done
           psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql

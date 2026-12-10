@@ -99,7 +99,7 @@ function Paso({ p, miEmpresa, hoy, factura, registros, empresas, comision, dispo
       );
     case "factura_aceptada": {
       if (registros.filter((r) => r.lado === "comprador").length < 2) {
-        return <div className="stack"><p>Antes de ordenar el pago, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} /><p className="hint">Hazlos fuera de la app: borrador a mano y asiento en el diario del Excel común.</p></div>;
+        return <div className="stack"><p>Antes de ordenar el pago, deja constancia de los pasos 5 y 6 del circuito.</p><Registros p={p} lado="comprador" registros={registros} /><p className="hint">Haz el borrador a mano y después escribe el asiento en el diario, en Contabilidad.</p></div>;
       }
       if (!factura) return null;
       const aceptadas = rectificativas.filter((r) => r.estado === "aceptada").reduce((a, r) => a + Number(r.total), 0);

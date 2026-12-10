@@ -28,11 +28,19 @@ export async function firmanteDe(cuenta: Perfil): Promise<Perfil | null> {
   return data ? ({ ...data, compartida: true } as Perfil) : null;
 }
 
-// Quien firma: la persona de la sesión, o la elegida si la cuenta es compartida
+// Parte de empresa: la profesora, o quien firma con la cuenta del grupo. Un usuario personal va a su parte
 export async function miSesion(): Promise<Perfil> {
   const cuenta = await cuentaActual();
-  if (!cuenta.cuenta_grupo) return cuenta;
+  if (cuenta.rol === "profesora") return cuenta;
+  if (!cuenta.cuenta_grupo) redirect("/personal");
   const firmante = await firmanteDe(cuenta);
   if (!firmante) redirect("/quien-soy");
   return firmante;
+}
+
+// Parte personal: cada cual con su usuario. Con la cuenta del grupo no se ve ni se mueve dinero personal
+export async function sesionPersonal(): Promise<Perfil> {
+  const cuenta = await cuentaActual();
+  if (cuenta.cuenta_grupo) redirect("/");
+  return cuenta;
 }

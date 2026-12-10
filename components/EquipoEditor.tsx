@@ -32,7 +32,7 @@ export async function EquipoEditor({ empresa }: { empresa: number }) {
             <Form action={guardarNombre} boton="Guardar" clase="btn ghost sm"><input type="hidden" name="perfil" value={m.id} /><label>{m.usuario}<input className="in" name="nombre" defaultValue={m.nombre} required /></label></Form>
             <Form action={darBaja} boton="Dar de baja" clase="btn danger sm"><input type="hidden" name="perfil" value={m.id} /></Form>
           </div>))}</div>
-        <p className="hint" style={{ marginBlock: 12 }}>Dar de baja saca al alumno del equipo, pero conserva lo que firmó. El equipo necesita al menos un integrante activo.</p>
+        <p className="hint" style={{ marginBlock: 12 }}>Dar de baja saca al alumno del equipo, pero conserva lo que firmó. El equipo necesita al menos un integrante activo. Cada alta crea un usuario personal, que solo da acceso a su cuenta, sus nóminas y sus compras: en la empresa se entra con la cuenta del grupo.</p>
         <Form action={altaIntegrante} boton="Añadir integrante" clase="btn ghost">{id}<label>Nombre y apellidos del nuevo integrante<input className="in" name="nombre" required /></label></Form>
       </section>
       {empresa === 5 ? <section className="card"><h2>Catálogo</h2><p className="hint">El banco publica sus comisiones en sus condiciones.</p></section> : (

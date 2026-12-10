@@ -2,6 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
 import { calcularFactura } from "../lib/calculo";
 
 const U = {
@@ -21,7 +22,7 @@ let db: PGlite;
 async function acto(id: string, sql: string, params: unknown[] = []): Promise<Record<string, any>[]> {
   await db.exec("begin");
   try {
-    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [id]);
+    await entrarEnEmpresa(db, id);
     await db.exec("set local role authenticated");
     const r = (await db.query(sql, params)).rows as Record<string, any>[];
     await db.exec("commit");
@@ -59,6 +60,7 @@ beforeAll(async () => {
     await db.query("insert into auth.users values ($1)", [id]);
     await db.query(alta, [id, k, "Alumno " + k, k === "prof" ? "profesora" : "alumno", k === "prof" ? null : Number(k[1])]);
   }
+  await crearCuentasDeGrupo(db);
 }, 60000);
 
 describe("cálculo de la factura", () => {

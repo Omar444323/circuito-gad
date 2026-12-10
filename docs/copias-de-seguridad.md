@@ -40,7 +40,3 @@ En **Archivo**, como profesora, puedes descargar el libro de documentos, el extr
 ## Antes de aplicar una migración
 
 Las migraciones de `supabase/migrations` cambian la base de datos real, y las versiones de prueba de Vercel también usan esa misma base de datos. Antes de aplicar una que cambie datos, haz una copia.
-
-## Base de pruebas
-
-Las previews de Vercel usan otro proyecto de Supabase, «Entorno conta», para no tocar los datos de clase. Se rehace desde cero con el workflow **Base de pruebas** de GitHub Actions, que aplica todas las migraciones y el seed. Necesita el secreto `TEST_DATABASE_URL` (cadena de conexión *Session pooler* de «Entorno conta») y se niega a correr si apunta a producción. Después de rehacerla, las cuentas se crean desde `/arranque` en la preview.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AccionesPedido, type Bloqueo, type Registro } from "@/components/AccionesPedido";
+import { AccionesPedido, type AsientoDiario, type Bloqueo, type Registro } from "@/components/AccionesPedido";
 import { CampoEnvio, type Transporte } from "@/components/CampoEnvio";
 import { Form } from "@/components/Form";
 import { anotarOperacion, contratarEnvio, intervenirPedido } from "@/app/acciones-circuito";
@@ -45,6 +45,8 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
     idsCatalogo.length ? s.from("catalogo").select("iva").in("id", idsCatalogo) : Promise.resolve({ data: [] as { iva: number }[] }),
   ]);
   const tiposIva = [...new Set((ivas ?? []).map((x) => Number(x.iva)))];
+  const parte = yo.empresa_id === p.comprador_id || yo.empresa_id === p.vendedor_id;
+  const asientosDiario = (parte && posicion(p.etapa) >= posicion("factura_aceptada") ? ((await s.rpc("asientos_para_diario", { p_id: id })).data ?? []) : []) as unknown as AsientoDiario[];
   const { data: deu } = await s.from("deudas").select("*").eq("pedido_id", id).order("id", { ascending: false });
   const envio = env.data as { id: number; num: string; etapa: string } | null;
   const puedeContratar = !envio && yo.empresa_id === p.comprador_id && !p.servicio && p.comprador_id !== 4 && p.etapa !== "pedido_rechazado" && p.etapa !== "pagado";
@@ -91,7 +93,7 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
     [p.servicio ? "Prestación del servicio (sin albarán)" : "Entrega de la mercancía y albarán" + (p.entrega_fecha ? " · " + fecha(p.entrega_fecha).slice(0, 5) : ""), clase(i >= posicion("recibido"), p.etapa === "pedido_aceptado" || p.etapa === "albaran_emitido")],
     ["Emisión y revisión de la factura", clase(i >= posicion("factura_aceptada"), p.etapa === "recibido" || p.etapa === "factura_emitida", p.etapa === "factura_rechazada")],
     ["Borrador manual del comprador", clase(hecho("comprador", "borrador"), p.etapa === "factura_aceptada")],
-    ["Registro en el diario de Excel", clase(hecho("comprador", "diario"), p.etapa === "factura_aceptada" && hecho("comprador", "borrador"))],
+    ["Asiento en el libro diario", clase(hecho("comprador", "diario"), p.etapa === "factura_aceptada" && hecho("comprador", "borrador"))],
     [p.etapa === "a_deber" ? "Pago por el banco (factura a deber)" : "Pago por el banco (automático)", clase(p.etapa === "pagado", p.etapa === "a_deber")],
     ["Justificante bancario emitido y archivado", clase(p.etapa === "pagado", false)],
   ];
@@ -113,7 +115,7 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
         </div>
         <div className="stack">
           <section className="card"><h3>Siguiente paso</h3>
-            <AccionesPedido p={p} miEmpresa={yo.empresa_id} hoy={hoy} factura={factura} registros={registros} empresas={empresas} comision={Number(con.data?.comision_transferencia ?? 0)} disponible={disp ? Number(disp.data) : null} bloqueos={(blo.data ?? []) as unknown as Bloqueo[]} lineas={lineas} rectificativas={rectificativas} faltan={faltan} hayAlmacen={!!vendedor?.con_almacen} porVincular={porVincular} misArticulos={misArticulos} deudas={(deu ?? []) as unknown as Deuda[]} ivaCatalogo={tiposIva[0] ?? 21} variosIva={tiposIva.length > 1} />
+            <AccionesPedido asientosDiario={asientosDiario} p={p} miEmpresa={yo.empresa_id} hoy={hoy} factura={factura} registros={registros} empresas={empresas} comision={Number(con.data?.comision_transferencia ?? 0)} disponible={disp ? Number(disp.data) : null} bloqueos={(blo.data ?? []) as unknown as Bloqueo[]} lineas={lineas} rectificativas={rectificativas} faltan={faltan} hayAlmacen={!!vendedor?.con_almacen} porVincular={porVincular} misArticulos={misArticulos} deudas={(deu ?? []) as unknown as Deuda[]} ivaCatalogo={tiposIva[0] ?? 21} variosIva={tiposIva.length > 1} />
           </section>
           {(envio || puedeContratar || p.envio_de) && (
             <section className="card"><h3>Gastos de envío</h3>
@@ -138,7 +140,7 @@ export default async function Operacion({ params }: { params: Promise<{ id: stri
           )}
           <section className="card"><h3>Circuito</h3>
             <ol className="steps">{pasos.map(([t, c]) => <li className={c} key={t}>{t}</li>)}</ol>
-            <p className="hint" style={{ marginTop: 4 }}>Los 8 pasos del punto 4 de las normas. En los pasos 5 y 6 la app solo deja constancia de quién los hizo: el borrador se hace a mano y el diario en el Excel común.</p>
+            <p className="hint" style={{ marginTop: 4 }}>Los 8 pasos del punto 4 de las normas. En los pasos 5 y 6 la app solo deja constancia de quién los hizo: el borrador se hace a mano y el asiento se escribe en Contabilidad y se vincula aquí.</p>
           </section>
           <section className="card"><h3>Historial</h3>
             <ul className="log">{historial.map((l) => <li key={l.id}><span className="d">{fecha(l.fecha).slice(0, 5)}</span><span>{l.texto}{l.quien_nombre ? <> · <span className="muted">{l.quien_nombre}</span></> : null}</span></li>)}</ul>

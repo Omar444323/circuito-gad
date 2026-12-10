@@ -17,3 +17,10 @@ export async function entrar(db: PGlite, id: string, cabeceras: Record<string, s
 }
 // El alumno entra con la cuenta de su grupo y se elige como firmante. La profesora entra con la suya
 export const entrarEnEmpresa = (db: PGlite, id: string) => (grupoDe(id) ? entrar(db, cuentaDe(grupoDe(id)), { "x-firmante": id }) : entrar(db, id));
+
+// Marca el paso 6 con un asiento correcto escrito en el momento: de compra si mi empresa compra, de venta si vende
+export const MARCAR_DIARIO = `select public.marcar_registro($1, 'diario', public.guardar_asiento(null,
+  case when (select comprador_id from public.pedidos where id = $1) = public.mi_empresa() then 'compra' else 'venta' end, public.hoy(), 'Asiento de la operación',
+  case when (select comprador_id from public.pedidos where id = $1) = public.mi_empresa()
+    then '[{"cuenta":"600","lado":"debe","importe":100},{"cuenta":"472","lado":"debe","importe":21},{"cuenta":"400","lado":"haber","importe":121}]'::jsonb
+    else '[{"cuenta":"430","lado":"debe","importe":121},{"cuenta":"700","lado":"haber","importe":100},{"cuenta":"477","lado":"haber","importe":21}]'::jsonb end))`;

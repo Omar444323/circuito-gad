@@ -41,14 +41,20 @@ export async function descuadrados(empresa: number) {
   return (data ?? []) as { id: number; num: number }[];
 }
 
-// Si la empresa ya tiene un asiento de apertura vigente, el balance inicial del punto 10 está en su diario y no se suma aparte
+// Si la empresa metió el balance inicial del punto 10 en su diario con un asiento de apertura, no se suma aparte.
+// Cuenta la apertura anterior al primer cierre: la que sigue a un cierre reabre lo cerrado y no sustituye al saldo inicial
 export async function tieneApertura(empresa: number, hasta?: string) {
   const s = await sb();
+  const { data: cierre } = await s.from("ejercicios_cerrados").select("fecha").eq("empresa_id", empresa).order("fecha").limit(1).maybeSingle();
+  const tope = [hasta, cierre?.fecha as string | undefined].filter(Boolean).sort()[0];
   let q = s.from("asientos").select("id", { count: "exact", head: true }).eq("empresa_id", empresa).eq("tipo", "apertura").is("anulado_en", null);
-  if (hasta) q = q.lte("fecha", hasta);
+  if (tope) q = q.lte("fecha", tope);
   const { count } = await q;
   return !!count;
 }
+
+export type PuntoCierre = { ok: boolean; nivel: "error" | "aviso"; texto: string };
+export type Cerrado = { fecha: string; cerro_nombre: string; cerrado_en: string };
 
 // Números de documento de mi empresa para sugerirlos al escribir un asiento
 export async function documentosParaAsiento() {

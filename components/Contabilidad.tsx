@@ -2,7 +2,7 @@ import Link from "next/link";
 import { fecha, fmt } from "@/lib/formato";
 import type { Asiento, Revision, TipoAsiento } from "@/lib/contabilidad";
 
-const PESTANAS: [string, string][] = [["", "Libro diario"], ["/mayor", "Libro mayor"], ["/cuentas", "Cuentas y saldos"], ["/estados", "Resultado y balance"], ["/leyenda", "Leyenda de cuentas"]];
+const PESTANAS: [string, string][] = [["", "Libro diario"], ["/mayor", "Libro mayor"], ["/cuentas", "Cuentas y saldos"], ["/estados", "Resultado y balance"], ["/cierre", "Cierre del ejercicio"], ["/leyenda", "Leyenda de cuentas"]];
 
 // Título, pestañas y, para la profesora, la empresa que está mirando
 export function CabeceraContabilidad({ actual, texto, prof, grupos, empresa }: { actual: string; texto: string; prof: boolean; grupos: { id: number; corto: string }[]; empresa: number }) {

@@ -14,8 +14,9 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data } = await s.auth.getUser();
-  if (!data.user && !["/login", "/arranque"].includes(req.nextUrl.pathname)) return NextResponse.redirect(new URL("/login", req.url));
+  // getClaims renueva la sesión igual que getUser, pero valida el token sin ir a Auth si hay claves asimétricas
+  const { data } = await s.auth.getClaims();
+  if (!data?.claims?.sub && !["/login", "/arranque"].includes(req.nextUrl.pathname)) return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }
 

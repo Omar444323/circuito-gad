@@ -179,3 +179,16 @@ textarea.in.correo-texto{font-family:var(--f-body);font-size:15px;min-height:170
   .menu .fijadas{padding:0;border:0}.menu .fijadas h2,.menu .fijadas .fijar{display:none}
   .menu .fijadas>ul{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}.menu .fijadas li{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:99px}.menu .fijadas li a{padding:6px 14px}
 }
+
+/* Mientras llega una pestaña: una barra que avanza y la silueta de la página */
+.cargando{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+.cargando-barra{height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--ink),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:cargando-barra 1s ease-in-out infinite;opacity:.5}
+.cargando-titulo,.cargando-linea,.cargando-caja{background:var(--line);border-radius:4px;opacity:.55;animation:cargando-pulso 1.2s ease-in-out infinite}
+.cargando-titulo{height:26px;width:40%}
+.cargando-linea{height:12px;width:70%}
+.cargando-linea.corta{width:45%}
+.cargando-caja{height:180px;width:100%}
+@keyframes cargando-barra{from{background-position:-40% 0}to{background-position:140% 0}}
+@keyframes cargando-pulso{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.cargando-barra,.cargando-titulo,.cargando-linea,.cargando-caja{animation:none}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

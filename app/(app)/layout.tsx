@@ -20,11 +20,12 @@ function carpetas(v?: string): string[] {
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const yo = await miSesion();
   const s = await sb();
-  const [{ data: e }, { data: hoyR }, { data: fijas }, galletas] = await Promise.all([
+  const [{ data: e }, { data: hoyR }, { data: fijas }, galletas, { count: avisosSinLeer }] = await Promise.all([
     yo.empresa_id ? s.from("empresas").select("nombre").eq("id", yo.empresa_id).single() : Promise.resolve({ data: null }),
     s.rpc("hoy"),
     s.from("pestanas_fijadas").select("rutas").eq("perfil_id", yo.id).maybeSingle(),
     cookies(),
+    s.from("avisos").select("id", contar).is("leido_en", null),
   ]);
   const hoy = hoyR as string;
   let menu: Carpeta[];
@@ -70,6 +71,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <div className="brand">Circuito <span>GAD</span></div>
         <div className="today">{fecha(hoy)}</div>
         <div className="who">
+          <Link href="/avisos" className="campana no-print" data-badge={avisosSinLeer ? String(avisosSinLeer > 99 ? "99+" : avisosSinLeer) : undefined} aria-label={avisosSinLeer ? `Avisos: ${avisosSinLeer} sin leer` : "Avisos"} title="Avisos">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+          </Link>
           <div style={{ textAlign: "right" }}><span className="lbl">{yo.nombre}{yo.compartida && <> · <Link href="/quien-soy">Cambiar</Link></>}</span><strong>{e?.nombre ?? "Estado · Profesora"}</strong></div>
           <form action={salir}><button className="btn ghost sm">Salir</button></form>
         </div>
@@ -79,7 +83,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <main>{children}</main>
       </div>
       <Pie />
-      <Avisos empresa={yo.empresa_id} hoy={hoy} inicial={inicial} />
+      <Avisos inicial={inicial} />
     </div>
   );
 }

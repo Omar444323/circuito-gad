@@ -8,7 +8,7 @@ const CONTABILIDAD = (conFallos?: number): Entrada[] => [["/contabilidad", "Libr
 export function menuProfesora(n: { bloqueos: number; deudas: number; entregas: number; autorizaciones: number }): Carpeta[] {
   return [
     { entradas: [["/", "Panel de control", n.bloqueos]] },
-    { nombre: "Operaciones", entradas: [["/operaciones", "Todas las operaciones"], ["/presupuestos", "Presupuestos"], ["/deudas", "Deudas", n.deudas], ["/existencias", "Existencias"], ["/seguimiento", "Seguimiento"]] },
+    { nombre: "Operaciones", entradas: [["/operaciones", "Todas las operaciones"], ["/presupuestos", "Presupuestos"], ["/ventas", "Ventas a particulares"], ["/deudas", "Deudas", n.deudas], ["/existencias", "Existencias"], ["/seguimiento", "Seguimiento"]] },
     { nombre: "Comunicación", entradas: [["/correo", "Todos los correos"], ["/circulares", "Circulares y entregas", n.entregas]] },
     { nombre: "Contabilidad", entradas: CONTABILIDAD() },
     { nombre: "Documentos", entradas: [["/archivo", "Archivo"], ["/importar", "Importar lo ya hecho"]] },
@@ -27,7 +27,9 @@ export function menuEmpresa(empresa: number, n: { operaciones: number; presupues
   const delBanco: Carpeta = banco
     ? { nombre: "Trabajo del banco", entradas: [["/ordenes", "Pagos por revisar", n.pagos], ["/financiacion", "Financiación", n.solicitudes], ["/condiciones", "Condiciones y cálculo"]] }
     : { nombre: "Banco", entradas: [["/mi-cuenta", "Mi cuenta"], ["/financiacion", "Financiación"], ["/condiciones", "Condiciones del banco"]] };
-  const operaciones: Carpeta = { nombre: "Compras y ventas", entradas: [["/operaciones", banco ? "Mis operaciones" : "Operaciones", n.operaciones], ["/operaciones/nuevo", "Nuevo pedido"], ["/presupuestos", "Presupuestos", n.presupuestos], ["/deudas", "Deudas y rappel", n.deudas], ...almacen, ...(banco ? [["/mi-cuenta", "Mi cuenta"] as Entrada] : [])] };
+  // Quien vende a particulares ve sus facturas simplificadas emitidas. El banco no tiene catálogo
+  const ventas: Entrada[] = banco ? [] : [["/ventas", "Ventas a particulares"]];
+  const operaciones: Carpeta = { nombre: "Compras y ventas", entradas: [["/operaciones", banco ? "Mis operaciones" : "Operaciones", n.operaciones], ["/operaciones/nuevo", "Nuevo pedido"], ["/presupuestos", "Presupuestos", n.presupuestos], ...ventas, ["/deudas", "Deudas y rappel", n.deudas], ...almacen, ...(banco ? [["/mi-cuenta", "Mi cuenta"] as Entrada] : [])] };
   return [
     { entradas: [["/", "Inicio"]] },
     ...(banco ? [delBanco, operaciones] : [operaciones]),

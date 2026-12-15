@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Una pestaña ya visitada se reutiliza 30 s en el navegador: al volver a ella es instantáneo.
+  // Se borra antes si hay un aviso en tiempo real (router.refresh) o una acción que llama a revalidatePath
+  experimental: { staleTimes: { dynamic: 30 } },
   // Cabeceras de seguridad para todas las páginas. La app no se puede incrustar en otra web
   async headers() {
     return [{

@@ -95,7 +95,7 @@ async function Tienda({ articulos, oculto, prof }: { articulos: Articulo[]; ocul
   const s = await sb();
   const [{ data: catalogo }, { data: tickets }] = await Promise.all([
     s.from("catalogo").select("id, precio").eq("empresa_id", 6).eq("activo", true),
-    s.from("tickets").select("id, num, fecha, descripcion, unidades, total, coste").order("id", { ascending: false }),
+    s.from("tickets").select("id, num, fecha, descripcion, unidades, total, coste, gasto_id").order("id", { ascending: false }),
   ]);
   const venta = articulos.flatMap((a) => { const c = catalogo?.find((x) => x.id === a.catalogo_id); return c ? [{ ...a, precio: Number(c.precio) }] : []; });
   return (
@@ -107,7 +107,7 @@ async function Tienda({ articulos, oculto, prof }: { articulos: Articulo[]; ocul
           <p className="hint">Ticket (factura simplificada) con IVA del 21 %. El cliente paga con tarjeta en el TPV: el cobro entra por el banco, nunca en efectivo.</p>
         </Form>) : <p className="hint">Ningún artículo del almacén está vinculado a tu catálogo.</p>}
       {!!tickets?.length && <div className="tw" style={{ marginTop: 14 }}><table className="t"><thead><tr><th>Ticket</th><th>Fecha</th><th>Artículo</th><th className="num">Uds</th><th className="num">Total cobrado</th><th className="num">Coste PMP</th></tr></thead><tbody>
-        {tickets.map((t) => <tr key={t.id}><td className="ref">{t.num}</td><td className="mono">{fecha(t.fecha)}</td><td>{t.descripcion}</td><td className="num">{uds(t.unidades)}</td><td className="num">{fmt(t.total)}</td><td className="num">{oculto ? "—" : fmt(t.coste)}</td></tr>)}
+        {tickets.map((t) => <tr key={t.id}><td>{t.gasto_id ? <Link className="ref" href={"/ventas/" + t.gasto_id}>{t.num}</Link> : <span className="ref">{t.num}</span>}</td><td className="mono">{fecha(t.fecha)}</td><td>{t.descripcion}</td><td className="num">{uds(t.unidades)}</td><td className="num">{fmt(t.total)}</td><td className="num">{oculto ? "—" : fmt(t.coste)}</td></tr>)}
       </tbody></table></div>}
     </section>
   );

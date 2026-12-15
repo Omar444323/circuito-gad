@@ -179,3 +179,11 @@ textarea.in.correo-texto{font-family:var(--f-body);font-size:15px;min-height:170
   .menu .fijadas{padding:0;border:0}.menu .fijadas h2,.menu .fijadas .fijar{display:none}
   .menu .fijadas>ul{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}.menu .fijadas li{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:99px}.menu .fijadas li a{padding:6px 14px}
 }
+/* Centro de avisos */
+.campana{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:99px;color:var(--ink);border:1px solid var(--line)}
+.campana:hover{background:var(--surface)}
+.campana[data-badge]::after{content:attr(data-badge);position:absolute;top:-4px;right:-6px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px}
+.aviso-fila .enlace{background:none;border:0;padding:0;text-align:left;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.aviso-fila.leido .enlace{font-weight:400;color:var(--muted,inherit)}
+.aviso-fila .enlace:hover{text-decoration:underline}
+.aviso-fila .punto{width:8px;height:8px;border-radius:99px;background:var(--accent);flex:none}

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { temaDe } from "@/lib/tema";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Circuito GAD", description: "Simulación empresarial de 1.º de Gestión Administrativa" };
+export const metadata: Metadata = { title: "Circuito GAD", description: "Simulación empresarial de 2.º de Gestión Administrativa" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (

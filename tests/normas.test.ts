@@ -2,7 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { crearCuentasDeGrupo, cuentaDe, entrar, entrarEnEmpresa } from "./cuentas";
+import { MARCAR_DIARIO, crearCuentasDeGrupo, cuentaDe, entrar, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -114,7 +114,7 @@ describe("el G1 compra al Estado", () => {
     await facturar(U.g1, p);
     await acto(U.g1, "select public.aceptar_factura($1, $2)", [p, LISTA]);
     await acto(U.g1, "select public.marcar_registro($1, 'borrador')", [p]);
-    await acto(U.g1, "select public.marcar_registro($1, 'diario')", [p]);
+    await acto(U.g1, MARCAR_DIARIO, [p]);
   });
   it("el pago va a la cuenta Estado vende materias", async () => {
     const s = await saldo(1);
@@ -380,7 +380,7 @@ describe("gastos de envío con el G4", () => {
     expect(Math.round((a1 - a0 + b1 - b0) * 100) / 100).toBe(30);
     expect(Math.round((a1 - a0) * 100) / 100).toBe(16.45);
     await acto(U.g3, "select public.marcar_registro($1, 'borrador')", [e]);
-    await acto(U.g3, "select public.marcar_registro($1, 'diario')", [e]);
+    await acto(U.g3, MARCAR_DIARIO, [e]);
     const s = await saldo(4);
     await acto(U.g3, "select public.ordenar_pago($1)", [e]);
     expect(Math.round(((await saldo(4)) - s) * 100) / 100).toBe(36.3);

@@ -1,0 +1,76 @@
+# Copia semanal de la base de producción (Supabase), cifrada y guardada como artefacto del repositorio.
+# Necesita dos secretos del repositorio: PROD_DATABASE_URL y BACKUP_PASSPHRASE. Ver docs/copias-de-seguridad.md
+name: Copia de seguridad
+
+on:
+  schedule:
+    - cron: "30 2 * * 1" # lunes a las 02:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-seguridad
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Comprobar los secretos
+        id: secretos
+        env:
+          URL: ${{ secrets.PROD_DATABASE_URL }}
+          CLAVE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$CLAVE" ]; then
+            echo "::warning::Faltan los secretos PROD_DATABASE_URL o BACKUP_PASSPHRASE: no se hace la copia. Ver docs/copias-de-seguridad.md"
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      # La base es PostgreSQL 17: pg_dump tiene que ser de la misma versión o posterior
+      - name: Instalar pg_dump 17
+        if: steps.secretos.outputs.hay == 'si'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Volcar y cifrar
+        if: steps.secretos.outputs.hay == 'si'
+        env:
+          URL: ${{ secrets.PROD_DATABASE_URL }}
+          CLAVE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          nombre="circuito-gad-$(date -u +%Y%m%d-%H%M)"
+          echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
+          # public: todos los datos de la app. auth: usuarios y contraseñas (cifradas por Supabase)
+          /usr/lib/postgresql/17/bin/pg_dump "$URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --file="$nombre.dump"
+          # Prueba de que la copia se puede leer antes de darla por buena
+          /usr/lib/postgresql/17/bin/pg_restore --list "$nombre.dump" > lista.txt
+          echo "Objetos en la copia: $(wc -l < lista.txt)"
+          grep -q "TABLE DATA public asientos" lista.txt
+          printf '%s' "$CLAVE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$nombre.dump.gpg" "$nombre.dump"
+          rm -f "$nombre.dump"
+          sha256sum "$nombre.dump.gpg" | tee "$nombre.sha256"
+
+      - name: Guardar la copia
+        if: steps.secretos.outputs.hay == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: |
+            ${{ env.NOMBRE }}.dump.gpg
+            ${{ env.NOMBRE }}.sha256
+          retention-days: 30
+          if-no-files-found: error

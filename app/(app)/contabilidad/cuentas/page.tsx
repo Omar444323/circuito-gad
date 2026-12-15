@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { CabeceraContabilidad, Cuadre } from "@/components/Contabilidad";
-import { contabilidadDe, descuadrados, type CuentaMayor } from "@/lib/contabilidad";
+import { BALANCE_INICIAL, FECHA_BALANCE } from "@/lib/balance";
+import { contabilidadDe, descuadrados, tieneApertura, type CuentaMayor } from "@/lib/contabilidad";
+import { mayorConSaldosIniciales } from "@/lib/estados";
 import { fmt } from "@/lib/formato";
 
 const dia = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
@@ -10,14 +12,15 @@ export default async function Saldos({ searchParams }: { searchParams: Promise<{
   const q = await searchParams;
   const hasta = dia(q.hasta);
   const { s, prof, grupos, empresa } = await contabilidadDe(q.empresa);
-  const [{ data, error }, malos] = await Promise.all([s.rpc("libro_mayor", { p_empresa: empresa, p_hasta: hasta || null, p_detalle: false }), descuadrados(empresa)]);
-  const filas = ((data ?? []) as CuentaMayor[]).map((c) => ({ ...c, debe: Number(c.debe), haber: Number(c.haber), saldo: Math.round((Number(c.debe) - Number(c.haber)) * 100) / 100 }));
+  const [{ data, error }, malos, apertura] = await Promise.all([s.rpc("libro_mayor", { p_empresa: empresa, p_hasta: hasta || null, p_detalle: false }), descuadrados(empresa), tieneApertura(empresa, hasta || undefined)]);
+  const conInicial = apertura || !BALANCE_INICIAL[empresa] ? ((data ?? []) as CuentaMayor[]) : mayorConSaldosIniciales((data ?? []) as CuentaMayor[], BALANCE_INICIAL[empresa], FECHA_BALANCE);
+  const filas = conInicial.map((c) => ({ ...c, debe: Number(c.debe), haber: Number(c.haber), saldo: Math.round((Number(c.debe) - Number(c.haber)) * 100) / 100 }));
   const suma = (f: (c: (typeof filas)[number]) => number) => filas.reduce((a, c) => a + f(c), 0);
   const q2 = prof ? `empresa=${empresa}&` : "";
   const [debe, haber] = [suma((c) => c.debe), suma((c) => c.haber)];
   return (
     <>
-      <CabeceraContabilidad actual="/cuentas" prof={prof} grupos={grupos} empresa={empresa} texto="Balance de sumas y saldos: todas las cuentas que habéis usado y lo que queda en cada una." />
+      <CabeceraContabilidad actual="/cuentas" prof={prof} grupos={grupos} empresa={empresa} texto="Balance de sumas y saldos: el saldo inicial facilitado más todas las cuentas que habéis usado, y lo que queda en cada una." />
       <form className="correo-filtros no-print" action="/contabilidad/cuentas">
         {prof && <input type="hidden" name="empresa" value={empresa} />}
         <label>Saldos a fecha de<input className="in" type="date" name="hasta" defaultValue={hasta} /></label><button className="btn ghost">Ver</button>

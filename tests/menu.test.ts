@@ -23,8 +23,9 @@ describe("menú en carpetas", () => {
       expect(rutas(menuEmpresa(g, cero))).toEqual(expect.arrayContaining(["/operaciones/nuevo", "/mi-cuenta", "/mi-empresa", "/financiacion"]));
       expect(rutas(menuEmpresa(g, cero)).includes("/almacen")).toBe(![4, 5].includes(g));
       expect(rutas(menuEmpresa(g, cero)).includes("/ordenes")).toBe(g === 5);
+      expect(rutas(menuEmpresa(g, cero)).includes("/ventas")).toBe(g !== 5);
     }
-    expect(rutas(PROF)).toEqual(expect.arrayContaining(["/seguimiento", "/importar", "/autorizaciones", "/existencias", "/equipos", "/calendario", "/personal", "/personal/comprar"]));
+    expect(rutas(PROF)).toEqual(expect.arrayContaining(["/seguimiento", "/importar", "/autorizaciones", "/existencias", "/equipos", "/calendario", "/personal", "/personal/comprar", "/ventas"]));
   });
   it("marca la pestaña de la página, también en sus páginas interiores", () => {
     const m = menuEmpresa(1, cero);

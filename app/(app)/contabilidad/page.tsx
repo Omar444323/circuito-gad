@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { anularAsiento } from "@/app/acciones-contabilidad";
+import { anularAsiento, marcarRevisado } from "@/app/acciones-contabilidad";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { CabeceraContabilidad, TarjetaAsiento } from "@/components/Contabilidad";
 import { Form } from "@/components/Form";
@@ -54,9 +54,10 @@ export default async function Diario({ searchParams }: { searchParams: Promise<Q
       {error ? <div className="note bad">{error.message}</div> : asientos.length ? <div className="diario">{asientos.map((a) => (
         <TarjetaAsiento key={a.id} a={a} tipo={tipos.find((t) => t.clave === a.tipo)} vista={vista}>
           {!prof && !a.anulado_en && <span className="btns no-print"><Link className="btn ghost sm" href={`/contabilidad/${a.id}?vista=${vista}`} style={{ textDecoration: "none" }}>{a.con_error ? "Corregir" : "Editar"}</Link>
+            {!a.revisado_nombre && <Form action={marcarRevisado} boton="Marcar revisado" clase="btn ghost sm"><input type="hidden" name="asiento" value={a.id} /></Form>}
             <details className="anular"><summary className="btn ghost sm">Anular</summary><Form action={anularAsiento} boton="Sí, anular" clase="btn danger sm"><input type="hidden" name="asiento" value={a.id} /><p className="hint">Seguirá en el diario, pero no contará en el mayor.</p></Form></details></span>}
         </TarjetaAsiento>
-      ))}</div> : <p className="empty">{tipo || desde || hasta || q.fallos || ver ? "No hay asientos con este filtro." : prof ? "Este grupo todavía no ha escrito ningún asiento." : "Todavía no hay asientos. Empieza por el de apertura."}</p>}
+      ))}</div> : <p className="empty">{tipo || desde || hasta || q.fallos || ver ? "No hay asientos con este filtro." : prof ? "Este grupo todavía no ha escrito ningún asiento." : "Todavía no hay asientos. El saldo inicial facilitado ya está en el mayor: empieza por la primera operación."}</p>}
       {paginas > 1 && <div className="btns no-print">{pagina > 1 && <Link href={url({ pagina: String(pagina - 1) })}>← Más recientes</Link>}<span className="muted">Página {pagina} de {paginas}</span>{pagina < paginas && <Link href={url({ pagina: String(pagina + 1) })}>Más antiguos →</Link>}</div>}
       {asientos.length > 0 && <div className="btns no-print"><BotonImprimir /></div>}
     </>

@@ -59,7 +59,9 @@ describe("plan de cuentas", () => {
     expect(rows).toEqual([]);
   });
   it("la migración se puede repetir sin perder nada", async () => {
-    await db.exec(readFileSync("supabase/migrations/20261210000200_contabilidad.sql", "utf8"));
+    // Con las que vienen detrás, que redefinen algunas de sus funciones
+    const dir = "supabase/migrations";
+    for (const f of readdirSync(dir).sort().filter((x) => x >= "20261210000200")) await db.exec(readFileSync(dir + "/" + f, "utf8"));
     expect((await db.query("select 1 from public.plan_cuentas")).rows).toHaveLength(909);
   });
 });
@@ -156,7 +158,9 @@ describe("diario, mayor y saldos", () => {
     expect(await guardar(U.g2b, "compra", "D 600 1000, D 472 210, H 400 1210", mal)).toBe(mal);
     expect(await dif()).toBeCloseTo(0, 2);
     const a = await asiento(mal);
-    expect([a.num, a.con_error, a.elaboro_nombre, a.cambio_nombre]).toEqual([2, false, "Persona g2", "Persona g2b"]);
+    // Cuadra y sus cuentas están bien: solo le falta el documento justificativo (punto 3.3)
+    expect([a.num, a.elaboro_nombre, a.cambio_nombre]).toEqual([2, "Persona g2", "Persona g2b"]);
+    expect((a.avisos as unknown as Aviso[]).filter((x) => x.nivel === "error").map((x) => x.texto)).toEqual([expect.stringMatching(/Falta el documento justificativo/)]);
     expect((await db.query("select 1 from public.apuntes where asiento_id = $1", [mal])).rows).toHaveLength(3);
   });
   it("el mayor lleva el saldo tras cada apunte, por fecha", async () => {
@@ -183,6 +187,33 @@ describe("diario, mayor y saldos", () => {
     await expect(guardar(U.g2, "otro", "D banco 1, H 100 1")).rejects.toThrow(/con su número/);
     await expect(acto(U.g2, "select public.guardar_asiento(null, 'otro', '2026-12-01', 'x', '[]')")).rejects.toThrow(/al menos una línea/);
     await expect(acto(U.g2, `select public.guardar_asiento(null, 'otro', '2026-12-01', 'x', '[{"cuenta":"572","lado":"debe","importe":null}]')`)).rejects.toThrow(/necesita un importe/);
+  });
+});
+
+describe("documento justificativo y revisión (normas 3.3 y 3.8)", () => {
+  const conDoc = async (tipo: string, s: string, doc: string | null) => asiento(Number((await acto(U.g2, "select public.guardar_asiento(null, $1, '2026-12-01', 'Prueba', $2::jsonb, $3) id", [tipo, json(s), doc]))[0].id));
+  const errs = (a: Fila) => (a.avisos as unknown as Aviso[]).filter((x) => x.nivel === "error").map((x) => x.texto);
+  it("exige un documento del archivo, salvo en los asientos internos", async () => {
+    const a = await conDoc("compra", "D 600 100, D 472 21, H 400 121", "F9-9999");
+    expect([a.documento, errs(a)]).toEqual(["F9-9999", ["El documento F9-9999 no está en el archivo de tu empresa"]]);
+    for (const [tipo, l] of [["iva", "D 477 21, H 472 21"], ["amortizacion", "D 681 100, H 2813 100"], ["regularizacion", "D 129 100, H 600 100"]])
+      expect(errs(await conDoc(tipo, l, null)).filter((x) => /documento/.test(x))).toEqual([]);
+    const otro = await conDoc("otro", "D 572 1, H 100 1", null);
+    expect((otro.avisos as unknown as Aviso[]).map((x) => x.texto)).toContain("Si no es un asiento interno de ajuste, indica el documento que lo justifica");
+  });
+  it("lo revisa otra persona y una corrección quita la revisión", async () => {
+    const id = Number((await conDoc("aportacion", "D 572 5, H 100 5", null)).id);
+    const revisar = (u: string) => acto(u, "select public.marcar_asiento_revisado($1)", [id]);
+    await expect(revisar(U.g2)).rejects.toThrow(/otra persona/);
+    await expect(revisar(U.g1)).rejects.toThrow(/no es de tu empresa/);
+    await revisar(U.g2b);
+    expect((await asiento(id)).revisado_nombre).toBe("Persona g2b");
+    await expect(revisar(U.g2b)).rejects.toThrow(/ya está revisado/);
+    await guardar(U.g2b, "aportacion", "D 572 6, H 100 6", id);
+    expect((await asiento(id)).revisado_nombre).toBeNull();
+    await expect(revisar(U.g2b)).rejects.toThrow(/otra persona/);
+    await revisar(U.g2);
+    expect((await asiento(id)).revisado_nombre).toBe("Persona g2");
   });
 });
 

@@ -5,7 +5,7 @@ import { sb } from "./supabase";
 export type Lado = "debe" | "haber";
 export type Revision = { nivel: "error" | "aviso"; texto: string };
 export type Apunte = { id: number; orden: number; cuenta: string; nombre: string; lado: Lado; importe: number };
-export type Asiento = { id: number; empresa_id: number; num: number; fecha: string; tipo: string; concepto: string; descuadre: number; avisos: Revision[]; con_error: boolean; elaboro_nombre: string; cambio_nombre: string | null; anulado_nombre: string | null; anulado_en: string | null; apuntes: Apunte[] };
+export type Asiento = { id: number; empresa_id: number; num: number; fecha: string; tipo: string; concepto: string; descuadre: number; avisos: Revision[]; con_error: boolean; elaboro_nombre: string; cambio_nombre: string | null; documento: string | null; revisado_nombre: string | null; anulado_nombre: string | null; anulado_en: string | null; apuntes: Apunte[] };
 export type TipoAsiento = { clave: string; nombre: string; color: string; ayuda_debe: string; ayuda_haber: string };
 export type Cuenta = { codigo: string; nombre: string };
 export type MovimientoMayor = { asiento: number; num: number; fecha: string; concepto: string; lado: Lado; importe: number; saldo: number; con_error: boolean };
@@ -39,4 +39,26 @@ export async function descuadrados(empresa: number) {
   const s = await sb();
   const { data } = await s.from("asientos").select("id, num").eq("empresa_id", empresa).is("anulado_en", null).neq("descuadre", 0).order("num");
   return (data ?? []) as { id: number; num: number }[];
+}
+
+// Si la empresa metió el balance inicial del punto 10 en su diario con un asiento de apertura, no se suma aparte.
+// Cuenta la apertura anterior al primer cierre: la que sigue a un cierre reabre lo cerrado y no sustituye al saldo inicial
+export async function tieneApertura(empresa: number, hasta?: string) {
+  const s = await sb();
+  const { data: cierre } = await s.from("ejercicios_cerrados").select("fecha").eq("empresa_id", empresa).order("fecha").limit(1).maybeSingle();
+  const tope = [hasta, cierre?.fecha as string | undefined].filter(Boolean).sort()[0];
+  let q = s.from("asientos").select("id", { count: "exact", head: true }).eq("empresa_id", empresa).eq("tipo", "apertura").is("anulado_en", null);
+  if (tope) q = q.lte("fecha", tope);
+  const { count } = await q;
+  return !!count;
+}
+
+export type PuntoCierre = { ok: boolean; nivel: "error" | "aviso"; texto: string };
+export type Cerrado = { fecha: string; cerro_nombre: string; cerrado_en: string };
+
+// Números de documento de mi empresa para sugerirlos al escribir un asiento
+export async function documentosParaAsiento() {
+  const s = await sb();
+  const { data } = await s.rpc("documentos_para_asiento");
+  return (data ?? []) as { num: string; tipo: string; fecha: string }[];
 }

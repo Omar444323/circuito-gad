@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
+import { MARCAR_DIARIO, crearCuentasDeGrupo, entrarEnEmpresa } from "./cuentas";
 
 const U = {
   prof: "00000000-0000-0000-0000-000000000000",
@@ -47,7 +47,7 @@ async function facturaAceptada(unidades: number) {
 }
 const marcar = async (p: number) => {
   await acto(U.g2, "select public.marcar_registro($1, 'borrador')", [p]);
-  await acto(U.g2, "select public.marcar_registro($1, 'diario')", [p]);
+  await acto(U.g2, MARCAR_DIARIO, [p]);
 };
 const proponer = async (u: string, p: number, dias = 10) => Number((await acto<{ id: string }>(u, "select public.proponer_deuda($1, $2) id", [p, dias]))[0].id);
 
